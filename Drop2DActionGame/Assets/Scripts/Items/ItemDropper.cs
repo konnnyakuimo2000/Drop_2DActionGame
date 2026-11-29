@@ -21,8 +21,14 @@ namespace Drop
         [SerializeField] private Entry[] items = Array.Empty<Entry>();
         [SerializeField] private ExperienceOrb experienceOrb;
         [SerializeField, Min(0f)] private float experiencePerEnemy = 1f;
-        // 落ちたときに跳ねる速さ。x は左右ランダムの最大
-        [SerializeField] private Vector2 popVelocity = new Vector2(1.5f, 6f);
+        // 経験値を何個の玉に分けて飛び散らせるか。経験値 1 あたり orbsPerExperience 個、orbCount の範囲に収める
+        // 合計の経験値は変わらない
+        [SerializeField, Min(0f)] private float orbsPerExperience = 4f;
+        [SerializeField] private Vector2Int orbCount = new Vector2Int(4, 16);
+        [SerializeField] private Vector2 orbBurstSpeed = new Vector2(4f, 9f);
+        // アイテムが飛び散る速さ(最小, 最大)と、飛んでいる間の拾えない時間
+        [SerializeField] private Vector2 itemBurstSpeed = new Vector2(4f, 8f);
+        [SerializeField, Min(0f)] private float itemScatterTime = 0.6f;
 
         private EnemyDeathWatcher watcher;
 
@@ -44,7 +50,7 @@ namespace Drop
             DropExperience(enemy);
             if (Random.value >= CurrentDropChance()) return;
             var prefab = Pick();
-            if (prefab != null) Pop(Instantiate(prefab, enemy.transform.position, Quaternion.identity));
+            if (prefab != null) DropScatter.Launch(Instantiate(prefab, enemy.transform.position, Quaternion.identity), itemBurstSpeed, itemScatterTime);
         }
 
         private void DropExperience(Stats enemy)
@@ -52,15 +58,20 @@ namespace Drop
             if (experienceOrb == null) return;
             float amount = enemy.TryGetComponent(out ExperienceReward reward) ? reward.Amount : experiencePerEnemy;
             if (amount <= 0f) return;
-            var orb = Instantiate(experienceOrb, enemy.transform.position, Quaternion.identity);
-            orb.Amount = amount;
-            Pop(orb.gameObject);
-        }
-
-        private void Pop(GameObject dropped)
-        {
-            if (dropped.TryGetComponent(out Rigidbody2D body) && body.bodyType == RigidbodyType2D.Dynamic)
-                body.linearVelocity = new Vector2(Random.Range(-1f, 1f) * popVelocity.x, popVelocity.y);
+            int count = Mathf.Clamp(Mathf.RoundToInt(amount * orbsPerExperience), Mathf.Max(1, orbCount.x), Mathf.Max(1, orbCount.y));
+            float each = amount / count;
+            for (int i = 0; i < count; i++)
+            {
+                var orb = Instantiate(experienceOrb, enemy.transform.position, Quaternion.identity);
+                orb.Amount = each;
+                // 上向きの扇形に飛び散らせる
+                if (orb.TryGetComponent(out Rigidbody2D body) && body.bodyType == RigidbodyType2D.Dynamic)
+                {
+                    float angle = Random.Range(20f, 160f) * Mathf.Deg2Rad;
+                    float speed = Random.Range(orbBurstSpeed.x, orbBurstSpeed.y);
+                    body.linearVelocity = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * speed;
+                }
+            }
         }
 
         private GameObject Pick()
