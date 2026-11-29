@@ -7,6 +7,7 @@ using UnityEngine.UI;
 namespace Drop
 {
     // レベルが上がるとゲームを止め、ステータスアップを3つから1つ選ばせる
+    // 上がり幅は選択肢が出るたびに min〜max から step 刻みでランダムに決める
     // ←/→(UI/Navigate)で選び、Enter(UI/Submit)で決定。画面は実行時に作る
     // 一度に複数レベル上がったときは、上がった回数だけ続けて選ぶ
     public class LevelUpMenu : MonoBehaviour
@@ -14,29 +15,35 @@ namespace Drop
         [Serializable]
         private struct Upgrade
         {
+            // ステータスの名前。上がり幅は後ろに自動で付く
             public string label;
             public StatType stat;
             public ModifierKind kind;
-            public float value;
-            // 最大 HP を上げたときに一緒に回復する量など
-            public float heal;
+            // Multiply は倍率(1.1 で +10%)
+            public float min;
+            public float max;
+            [Min(0f)] public float step;
+            // true なら上がった分だけ回復する(最大 HP 用)
+            public bool healByValue;
         }
 
         [SerializeField, Min(1)] private int choiceCount = 3;
         [SerializeField] private Upgrade[] upgrades =
         {
-            new Upgrade { label = "最大HP +1", stat = StatType.MaxHP, kind = ModifierKind.Add, value = 1f, heal = 1f },
-            new Upgrade { label = "攻撃力 +0.5", stat = StatType.Attack, kind = ModifierKind.Add, value = 0.5f },
-            new Upgrade { label = "移動速度 +10%", stat = StatType.MoveSpeed, kind = ModifierKind.Multiply, value = 1.1f },
-            new Upgrade { label = "ジャンプ力 +8%", stat = StatType.JumpPower, kind = ModifierKind.Multiply, value = 1.08f },
-            new Upgrade { label = "キック速度 +10%", stat = StatType.DropKickSpeed, kind = ModifierKind.Multiply, value = 1.1f },
-            new Upgrade { label = "運 +0.25", stat = StatType.Luck, kind = ModifierKind.Add, value = 0.25f },
-            new Upgrade { label = "ドロップ率 +20%", stat = StatType.DropRate, kind = ModifierKind.Add, value = 0.2f },
+            new Upgrade { label = "最大HP", stat = StatType.MaxHP, kind = ModifierKind.Add, min = 1f, max = 2f, step = 1f, healByValue = true },
+            new Upgrade { label = "攻撃力", stat = StatType.Attack, kind = ModifierKind.Add, min = 0.3f, max = 0.8f, step = 0.1f },
+            new Upgrade { label = "移動速度", stat = StatType.MoveSpeed, kind = ModifierKind.Multiply, min = 1.05f, max = 1.15f, step = 0.01f },
+            new Upgrade { label = "ジャンプ力", stat = StatType.JumpPower, kind = ModifierKind.Multiply, min = 1.04f, max = 1.12f, step = 0.01f },
+            new Upgrade { label = "キック速度", stat = StatType.DropKickSpeed, kind = ModifierKind.Multiply, min = 1.05f, max = 1.15f, step = 0.01f },
+            new Upgrade { label = "運", stat = StatType.Luck, kind = ModifierKind.Add, min = 0.1f, max = 0.4f, step = 0.05f },
+            new Upgrade { label = "ドロップ率", stat = StatType.DropRate, kind = ModifierKind.Add, min = 0.1f, max = 0.3f, step = 0.05f },
         };
         [SerializeField] private Color selectedColor = new Color(1f, 0.85f, 0.3f, 1f);
         [SerializeField] private Color normalColor = new Color(0.15f, 0.15f, 0.2f, 0.95f);
 
         private readonly List<int> choices = new List<int>();
+        // choices と同じ並びで、決まった上がり幅
+        private readonly List<float> values = new List<float>();
         private readonly List<Image> boxes = new List<Image>();
         private readonly List<Text> texts = new List<Text>();
         private Stats stats;
@@ -119,8 +126,9 @@ namespace Drop
         private void Choose()
         {
             var u = upgrades[choices[selected]];
-            stats.AddModifier(u.stat, u.kind, u.value);
-            if (u.heal > 0f) stats.Heal(u.heal);
+            float value = values[selected];
+            stats.AddModifier(u.stat, u.kind, value);
+            if (u.healByValue) stats.Heal(u.kind == ModifierKind.Add ? value : 0f);
 
             pending--;
             if (pending > 0 && !stats.IsDead)
@@ -147,12 +155,31 @@ namespace Drop
                 (choices[i], choices[j]) = (choices[j], choices[i]);
             }
             if (choices.Count > boxes.Count) choices.RemoveRange(boxes.Count, choices.Count - boxes.Count);
+            values.Clear();
+            foreach (int c in choices)
+            {
+                var u = upgrades[c];
+                values.Add(RollValue(u.min, u.max, u.step, UnityEngine.Random.value));
+            }
             for (int i = 0; i < texts.Count; i++)
             {
                 boxes[i].gameObject.SetActive(i < choices.Count);
-                if (i < choices.Count) texts[i].text = upgrades[choices[i]].label;
+                if (i < choices.Count) texts[i].text = upgrades[choices[i]].label + "\n" + FormatValue(upgrades[choices[i]].kind, values[i]);
             }
         }
+
+        // t は 0〜1 の乱数。シミュレーターからも同じ式で使う
+        public static float RollValue(float min, float max, float step, float t)
+        {
+            if (max < min) (min, max) = (max, min);
+            if (step <= 0f) return Mathf.Lerp(min, max, t);
+            int steps = Mathf.FloorToInt((max - min) / step + 0.0001f);
+            return min + step * Mathf.Min(steps, Mathf.FloorToInt(t * (steps + 1)));
+        }
+
+        // 加算は「+0.5」、乗算は「+10%」
+        public static string FormatValue(ModifierKind kind, float value) =>
+            kind == ModifierKind.Add ? $"+{value:0.##}" : $"+{(value - 1f) * 100f:0.#}%";
 
         private void Refresh()
         {
