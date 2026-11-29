@@ -4,7 +4,8 @@ using Random = UnityEngine.Random;
 
 namespace Drop
 {
-    // 敵が倒れたとき、確率でその場にアイテムを落とす。シーンに1つ置く
+    // 敵が倒れたとき、その場に経験値の玉と、確率でアイテムを落とす。シーンに1つ置く
+    // 経験値の量は敵の ExperienceReward、付いていなければ experiencePerEnemy
     // 確率は dropChance × (1 + プレイヤーの DropRate)。どれを落とすかは weight の比で選ぶ
     // レア度は、落ちたアイテムの ItemRarityAura が出現時にプレイヤーの運で決める
     public class ItemDropper : MonoBehaviour
@@ -18,6 +19,8 @@ namespace Drop
 
         [SerializeField, Range(0f, 1f)] private float dropChance = 0.3f;
         [SerializeField] private Entry[] items = Array.Empty<Entry>();
+        [SerializeField] private ExperienceOrb experienceOrb;
+        [SerializeField, Min(0f)] private float experiencePerEnemy = 1f;
         // 落ちたときに跳ねる速さ。x は左右ランダムの最大
         [SerializeField] private Vector2 popVelocity = new Vector2(1.5f, 6f);
 
@@ -38,12 +41,25 @@ namespace Drop
 
         private void HandleEnemyDied(Stats enemy)
         {
+            DropExperience(enemy);
             if (Random.value >= CurrentDropChance()) return;
             var prefab = Pick();
-            if (prefab == null) return;
+            if (prefab != null) Pop(Instantiate(prefab, enemy.transform.position, Quaternion.identity));
+        }
 
-            var item = Instantiate(prefab, enemy.transform.position, Quaternion.identity);
-            if (item.TryGetComponent(out Rigidbody2D body) && body.bodyType == RigidbodyType2D.Dynamic)
+        private void DropExperience(Stats enemy)
+        {
+            if (experienceOrb == null) return;
+            float amount = enemy.TryGetComponent(out ExperienceReward reward) ? reward.Amount : experiencePerEnemy;
+            if (amount <= 0f) return;
+            var orb = Instantiate(experienceOrb, enemy.transform.position, Quaternion.identity);
+            orb.Amount = amount;
+            Pop(orb.gameObject);
+        }
+
+        private void Pop(GameObject dropped)
+        {
+            if (dropped.TryGetComponent(out Rigidbody2D body) && body.bodyType == RigidbodyType2D.Dynamic)
                 body.linearVelocity = new Vector2(Random.Range(-1f, 1f) * popVelocity.x, popVelocity.y);
         }
 

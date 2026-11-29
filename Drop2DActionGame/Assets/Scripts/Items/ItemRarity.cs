@@ -50,6 +50,15 @@ namespace Drop
             return Roll(player != null ? player.Stats.Luck : 0f);
         }
 
+        // 運が luck のとき、そのレア度が出る確率(0〜1)
+        public static float Chance(ItemRarity rarity, float luck)
+        {
+            float growth = 1f + Mathf.Max(0f, luck);
+            float total = 0f;
+            for (int i = 0; i < baseWeights.Length; i++) total += Weight(i, growth);
+            return Weight((int)rarity, growth) / total;
+        }
+
         public static float Multiplier(ItemRarity rarity) => multipliers[(int)rarity];
 
         // ItemRarityAura が付いていなければコモン扱い
