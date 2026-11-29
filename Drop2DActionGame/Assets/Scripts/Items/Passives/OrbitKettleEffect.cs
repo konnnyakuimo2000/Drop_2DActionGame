@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Drop
 {
-    // プレイヤーの周りを回るやかんが、触れた敵にダメージを与える。レベルでやかんの数が増える
+    // プレイヤーの周りを回るやかんが、触れた敵にダメージを与える。レベル(Count)でやかんの数が増える
     // ダメージはプレイヤーの攻撃力 × damageRate。同じ敵には hitCooldown 秒に1回だけ当たる
     public class OrbitKettleEffect : PassiveEffect
     {
@@ -34,7 +34,7 @@ namespace Drop
 
         private void SpawnKettles()
         {
-            while (kettles.Count < Level)
+            while (kettles.Count < Count)
             {
                 var go = new GameObject("Kettle");
                 go.transform.SetParent(transform, false);

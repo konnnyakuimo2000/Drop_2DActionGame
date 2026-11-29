@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Drop
 {
-    // サンプル: 触れるとジャンプ力を上昇させる
+    // サンプル: 触れるとジャンプ力を上昇させる。上がり幅にはレア度の倍率が掛かる
     public class JumpUpPickup : MonoBehaviour
     {
         [SerializeField] private StatType stat = StatType.JumpPower;
@@ -14,7 +14,8 @@ namespace Drop
         {
             if (!PlayerController.TryGetFromCollider(other, out var player)) return;
 
-            player.Stats.AddModifier(stat, kind, value, duration);
+            float m = ItemRarityTable.MultiplierOf(this);
+            player.Stats.AddModifier(stat, kind, ItemRarityTable.Scale(kind, value, m), duration);
 
             Destroy(gameObject);
         }
