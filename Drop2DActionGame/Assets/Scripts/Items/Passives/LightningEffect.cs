@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Drop
 {
-    // 一定間隔で、範囲内の近い敵に雷を落とす。レベルで同時に狙う数が増える
+    // 一定間隔で、範囲内の近い敵に雷を落とす。レベル(Count)で同時に狙う数が増える
     // ダメージはプレイヤーの攻撃力 × damageRate
     public class LightningEffect : PassiveEffect
     {
@@ -50,7 +50,7 @@ namespace Drop
 
             targets.Sort((a, b) => ((Vector2)a.transform.position - center).sqrMagnitude
                 .CompareTo(((Vector2)b.transform.position - center).sqrMagnitude));
-            for (int i = 0; i < targets.Count && i < Level; i++)
+            for (int i = 0; i < targets.Count && i < Count; i++)
             {
                 var t = targets[i];
                 t.TakeDamage(Stats.Attack * damageRate, knockback, Team.Player);

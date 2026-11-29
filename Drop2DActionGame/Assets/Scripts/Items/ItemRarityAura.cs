@@ -14,6 +14,8 @@ namespace Drop
         private static readonly Dictionary<(Sprite, int), Sprite> glowCache = new Dictionary<(Sprite, int), Sprite>();
 
         [SerializeField] private ItemRarity rarity = ItemRarity.Common;
+        // true なら出現時にプレイヤーの運でレア度を抽選する。false なら上の Rarity のまま
+        [SerializeField] private bool rollOnSpawn = true;
         // 未設定なら子の最初の SpriteRenderer
         [SerializeField] private SpriteRenderer target;
         // 未設定なら target と同じマテリアル。暗い場所でも光らせるなら Sprite-Unlit-Default を使う
@@ -30,6 +32,12 @@ namespace Drop
         public ItemRarity Rarity => rarity;
 
         private void Awake() => Build();
+
+        // プレイヤーの Awake より先に呼ばれても運を読めるよう、Start で抽選する
+        private void Start()
+        {
+            if (rollOnSpawn) SetRarity(ItemRarityTable.RollForPlayer());
+        }
 
         private void Update()
         {

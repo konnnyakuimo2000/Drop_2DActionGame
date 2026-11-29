@@ -3,7 +3,7 @@ using UnityEngine;
 namespace Drop
 {
     // 触れると、子の PassiveEffect をプレイヤーに付け替えて有効にする
-    // 同じ効果をすでに持っていれば、そのレベルを上げる
+    // 同じ効果をすでに持っていれば、そのレベルを上げる。上がる量はレア度の倍率
     public class PassivePickup : MonoBehaviour
     {
         [SerializeField] private PassiveEffect effect;
@@ -12,16 +12,17 @@ namespace Drop
         {
             if (effect == null || !PlayerController.TryGetFromCollider(other, out var player)) return;
 
+            float level = ItemRarityTable.MultiplierOf(this);
             var owned = FindOwned(player);
             if (owned != null)
             {
-                owned.LevelUp();
+                owned.LevelUp(level);
             }
             else
             {
                 effect.transform.SetParent(player.transform, false);
                 effect.transform.localPosition = Vector3.zero;
-                effect.Attach(player);
+                effect.Attach(player, level);
                 effect.gameObject.SetActive(true);
             }
             // 同じフレームに2回呼ばれても二重に付けない
