@@ -8,7 +8,7 @@ namespace Drop
     public enum Team { Player, Enemy }
 
     // プレハブには番号で保存されるので、値を足すときは必ず末尾に追加する
-    public enum StatType { MaxHP, Attack, Defense, MoveSpeed, JumpPower, DropKickSpeed, Luck, DropRate }
+    public enum StatType { MaxHP, Attack, Defense, MoveSpeed, JumpPower, DropKickSpeed, Luck, DropRate, PickupRange }
 
     // Add: 基礎値に加算 / Multiply: 加算の後に乗算
     public enum ModifierKind { Add, Multiply }
@@ -29,6 +29,8 @@ namespace Drop
         [SerializeField] private float luck;
         // ドロップ増加率: 敵がアイテムを落とす確率を (1 + 値) 倍にする
         [SerializeField] private float dropRate;
+        // 吸い寄せ範囲: この距離(マス)以内の経験値の玉が寄ってくる
+        [SerializeField] private float pickupRange = 2f;
         [SerializeField] private float invincibleAfterHit = 0.2f;
         [SerializeField] private float hurtStunTime = 0.25f;
 
@@ -68,6 +70,7 @@ namespace Drop
         public float DropKickSpeed => Get(StatType.DropKickSpeed, dropKickSpeed);
         public float Luck => Get(StatType.Luck, luck);
         public float DropRate => Get(StatType.DropRate, dropRate);
+        public float PickupRange => Get(StatType.PickupRange, pickupRange);
 
         private void Awake()
         {
