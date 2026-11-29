@@ -60,6 +60,7 @@ namespace Drop
         [SerializeField] private Transform respawnPoint;
 
         public int Seed { get; private set; }
+        public Tilemap Tilemap => tilemap;
         public float MinX => -HalfWidth;
         public float MaxX => HalfWidth;
         public int HalfWidth => safeHalfWidth + terrainWidth + bossRoomWidth;
