@@ -6,82 +6,118 @@ using Random = System.Random;
 
 namespace Drop
 {
-    public enum StageSegment { Walk, Hill, Valley, Tower, Cave, Pillars, IslandPit }
-
-    // 左右に広いステージを自動で作る。真ん中が安全地帯、両端がボス部屋、その外が壁
-    // 地形は、起伏・丘・谷・足場の塔・洞窟・柱・浮島の穴といった区間をランダムにつないで作る
-    // どの区間も、地面の段差は maxStep 以内、足場は地面から jumpReach 以内にして、プレイヤーが進めるようにする
+    // 左右に広い洞窟を自動で作る。真ん中が「灯火の祠」(安全地帯)、左が菌糸の洞、右が熾火の坑道、両端がボスの巣
+    // 真ん中から両端まで、段差 maxStep 以内・天井まで 5 マス以上の通り道を必ず通す。そのまわりを岩で埋めて、
+    // 大きな空洞(足場の階段つき)、上の抜け道(最後は縦穴で通り道へ戻る)、岩の中の小さな穴、つらら、光る飾りを足す
     // ほかの仕組みより先に Awake で作り、プレイヤーを真ん中に移す。同じシード値なら同じ地形になる
+    // エディタでは右クリックメニューの「生成」で試せる。試したあとのシーンは保存しない(実行時に作ったタイルは保存できない)
     [DefaultExecutionOrder(-100)]
     public class StageGenerator : MonoBehaviour
     {
         [Serializable]
-        private struct SegmentWeight
+        public struct DecorSprites
         {
-            public StageSegment segment;
-            [Min(0f)] public float weight;
+            public Sprite crystalBlue;
+            public Sprite crystalAmber;
+            public Sprite mushroomBig;
+            public Sprite mushroomSmall;
+            public Sprite hangingMoss;
+            public Sprite emberRock;
+            public Sprite lantern;
+            public Sprite monolith;
+            public Sprite skullTotem;
+            public Sprite bones;
+            public Sprite stalagmite;
+        }
+
+        private struct Chamber
+        {
+            public int CenterX;
+            public int Half;
+            public int Dir;
         }
 
         [SerializeField] private Tilemap tilemap;
-        [SerializeField] private TileBase groundTile;
         // 0 なら毎回ランダム
         [SerializeField] private int seed;
         [Header("幅(マス)")]
-        [SerializeField, Min(4)] private int safeHalfWidth = 10;
-        [SerializeField, Min(10)] private int terrainWidth = 150;
-        [SerializeField, Min(10)] private int bossRoomWidth = 30;
+        [SerializeField, Min(6)] private int safeHalfWidth = 12;
+        [SerializeField, Min(20)] private int terrainWidth = 150;
+        [SerializeField, Min(16)] private int bossRoomWidth = 32;
         [Header("高さ(マス)")]
-        [SerializeField] private int baseHeight = -4;
-        // カメラの下の限界(CameraFollow の minY)から見える範囲にする
-        [SerializeField] private int minHeight = -8;
-        [SerializeField] private int maxHeight = 2;
+        [SerializeField] private int worldBottom = -44;
+        [SerializeField] private int worldTop = 40;
+        [SerializeField] private int floorMin = -26;
+        [SerializeField] private int floorMax = 14;
         [SerializeField, Min(1)] private int maxStep = 2;
-        // 地面から足場までの高さの上限。ジャンプの高さ(約 3.3)より低くする
+        // 足場どうしの高さの差。ジャンプの高さ(約 3.3)より低くする
         [SerializeField, Min(2)] private int jumpReach = 3;
-        [SerializeField] private int bottom = -18;
-        [SerializeField, Min(2)] private int wallHeight = 16;
-        [Header("区間の出やすさ")]
-        [SerializeField] private SegmentWeight[] segments =
-        {
-            new SegmentWeight { segment = StageSegment.Walk, weight = 3f },
-            new SegmentWeight { segment = StageSegment.Hill, weight = 1.5f },
-            new SegmentWeight { segment = StageSegment.Valley, weight = 1.5f },
-            new SegmentWeight { segment = StageSegment.Tower, weight = 1f },
-            new SegmentWeight { segment = StageSegment.Cave, weight = 1f },
-            new SegmentWeight { segment = StageSegment.Pillars, weight = 1f },
-            new SegmentWeight { segment = StageSegment.IslandPit, weight = 1f },
-        };
+        // 通り道の床から天井までの高さ(最小, 最大)
+        [SerializeField] private Vector2Int clearance = new Vector2Int(6, 11);
+        [Header("洞窟")]
+        [SerializeField] private Vector2Int chamberGap = new Vector2Int(14, 30);
+        [SerializeField] private Vector2Int chamberWidth = new Vector2Int(14, 26);
+        [SerializeField] private Vector2Int chamberHeight = new Vector2Int(11, 18);
+        [SerializeField, Range(0f, 1f)] private float tunnelChance = 0.6f;
+        [SerializeField, Range(0f, 1f)] private float pocketAmount = 0.4f;
+        [SerializeField, Range(0f, 1f)] private float stalactiteChance = 0.18f;
+        [Header("見た目")]
+        [SerializeField] private DecorSprites decor;
+        [SerializeField, Min(0f)] private float decorDensity = 1f;
+        // 光る飾りの光の強さにかける倍率
+        [SerializeField, Min(0f)] private float decorLightBoost = 1.6f;
+        // true なら、見た目を 1 ピクセルずつ描く(CavePixelRenderer)。false ならマスのタイルで描く
+        [SerializeField] private bool pixelArt = true;
         [Header("最初から置くアイテム")]
         [SerializeField] private GameObject[] itemPrefabs = Array.Empty<GameObject>();
-        // 足場の塔のてっぺんなど、ごほうびの場所に置く数(左右それぞれ)
-        [SerializeField, Min(0)] private int itemsPerSide = 4;
+        // 空洞の一番上の足場や抜け道など、ごほうびの場所に置く数(左右それぞれ)
+        [SerializeField, Min(0)] private int itemsPerSide = 5;
         [SerializeField] private Transform itemsParent;
         // 落下したときの復帰場所(GameManager の respawnPoint)。真ん中に移す
         [SerializeField] private Transform respawnPoint;
 
+        private readonly List<Chamber> chambers = new List<Chamber>();
+        private readonly List<Vector3> spotsLeft = new List<Vector3>();
+        private readonly List<Vector3> spotsRight = new List<Vector3>();
+        // タイルの絵は作るのに時間がかかるので、シーンをまたいで使い回す
+        private static readonly Dictionary<Biome, CaveTileSet> tileSets = new Dictionary<Biome, CaveTileSet>();
+        private int xMin;
+        private int width;
+        private int height;
+        private bool[] solid;
+        // 通り道として空けた場所(穴やつららの処理で埋めない)
+        private bool[] carved;
+        private int[] floorY;
+        private int[] ceilY;
+        private Random rng;
+        private Tilemap backTilemap;
+        private CavePixelRenderer pixels;
+        private static Tile collisionTile;
+        private Transform decorRoot;
+
         public int Seed { get; private set; }
         public Tilemap Tilemap => tilemap;
+        public int HalfWidth => safeHalfWidth + terrainWidth + bossRoomWidth;
         public float MinX => -HalfWidth;
         public float MaxX => HalfWidth;
-        public int HalfWidth => safeHalfWidth + terrainWidth + bossRoomWidth;
-        // ボス部屋の内側の端(地形との境目)
+        // ボスの巣の入口(地形との境目)
         public float LeftBossRoomEdge => -(safeHalfWidth + terrainWidth);
         public float RightBossRoomEdge => safeHalfWidth + terrainWidth;
+        // 壁を含む全体のマスの範囲
+        public RectInt CellBounds => new RectInt(xMin, worldBottom, width, height);
+        public bool IsGenerated => solid != null;
 
-        private readonly Dictionary<int, int> surface = new Dictionary<int, int>();
-        // アイテムを置ける場所(区間が作る)。左右で分ける
-        private readonly List<Vector3> itemSpotsLeft = new List<Vector3>();
-        private readonly List<Vector3> itemSpotsRight = new List<Vector3>();
-        private Random rng;
-        private int dir;
-        private int height;
+        private int TerrainEnd => safeHalfWidth + terrainWidth;
 
         private void Awake()
         {
             Generate();
+            var start = StandingPoint(1f, 0.8f);
+            // 最初に見える区画は、読み込み中に作っておく
+            if (pixels != null) pixels.WarmUp(start, new Vector2(22f, 14f));
             var player = FindAnyObjectByType<PlayerController>();
-            if (player != null) player.transform.position = StandingPoint(0f, 0.8f);
-            if (respawnPoint != null) respawnPoint.position = StandingPoint(0f, 0.8f);
+            if (player != null) player.transform.position = start;
+            if (respawnPoint != null) respawnPoint.position = start;
         }
 
         [ContextMenu("生成")]
@@ -89,225 +125,507 @@ namespace Drop
         {
             Seed = seed != 0 ? seed : Environment.TickCount & 0x7fffffff;
             rng = new Random(Seed);
-            surface.Clear();
-            itemSpotsLeft.Clear();
-            itemSpotsRight.Clear();
-            tilemap.ClearAllTiles();
+            xMin = -HalfWidth - 1;
+            width = HalfWidth * 2 + 2;
+            height = worldTop - worldBottom + 1;
+            solid = new bool[width * height];
+            carved = new bool[width * height];
+            for (int i = 0; i < solid.Length; i++) solid[i] = true;
+            floorY = new int[width];
+            ceilY = new int[width];
+            chambers.Clear();
+            spotsLeft.Clear();
+            spotsRight.Clear();
 
-            for (int x = -safeHalfWidth; x < safeHalfWidth; x++) surface[x] = baseHeight;
-            BuildSide(1);
-            BuildSide(-1);
-
-            foreach (var pair in surface)
-                for (int y = bottom; y <= pair.Value; y++) tilemap.SetTile(new Vector3Int(pair.Key, y, 0), groundTile);
-            // 外へ出られないように壁を立てる
-            for (int y = bottom; y <= baseHeight + wallHeight; y++)
-            {
-                tilemap.SetTile(new Vector3Int(-HalfWidth - 1, y, 0), groundTile);
-                tilemap.SetTile(new Vector3Int(HalfWidth, y, 0), groundTile);
-            }
-            tilemap.CompressBounds();
-
+            BuildFloors();
+            BuildCeilings();
+            BuildChambers();
+            FinishCeilings();
+            CarvePath();
+            BuildLedgesAndTunnels();
+            CarvePockets();
+            AddStalactites();
+            WriteTiles();
+            BuildDecor();
             if (Application.isPlaying) PlaceItems();
         }
 
-        // 中央から外へ向かって区間をつなぎ、最後にボス部屋を作る。side は 1 で右、-1 で左
-        private void BuildSide(int side)
+        // ---------- 通り道 ----------
+
+        // 中央は高さ 0 の平ら。そこから外へ、上り下りの傾向を変えながら床の高さを決める。ボスの巣は平ら
+        private void BuildFloors()
         {
-            dir = side;
-            height = baseHeight;
-            int x = safeHalfWidth;
-            int end = safeHalfWidth + terrainWidth;
-            while (x < end)
+            for (int o = 0; o < safeHalfWidth; o++)
             {
-                int room = end - x;
-                int used = room < 8 ? Walk(x, room) : BuildSegment(Pick(), x, room);
-                x += Mathf.Max(1, used);
+                floorY[Ci(Column(o, 1))] = 0;
+                floorY[Ci(Column(o, -1))] = 0;
             }
-            // ボス部屋は平らにする。高さは基準に向けて maxStep ずつ戻す
-            int roomHeight = height + Mathf.Clamp(baseHeight - height, -maxStep, maxStep);
-            for (int i = 0; i < bossRoomWidth; i++) SetSurface(end + i, roomHeight);
-            height = roomHeight;
-        }
-
-        private int BuildSegment(StageSegment segment, int x, int room)
-        {
-            switch (segment)
+            for (int dir = -1; dir <= 1; dir += 2)
             {
-                case StageSegment.Hill: return Hill(x, room);
-                case StageSegment.Valley: return Valley(x, room);
-                case StageSegment.Tower: return Tower(x, room);
-                case StageSegment.Cave: return Cave(x, room);
-                case StageSegment.Pillars: return Pillars(x, room);
-                case StageSegment.IslandPit: return IslandPit(x, room);
-                default: return Walk(x, room);
+                int f = 0, trend = 0, trendLeft = 0;
+                for (int o = safeHalfWidth; o < HalfWidth; o++)
+                {
+                    if (o < TerrainEnd && o >= safeHalfWidth + 4)
+                    {
+                        if (--trendLeft <= 0)
+                        {
+                            trend = rng.Next(-1, 2);
+                            trendLeft = rng.Next(10, 30);
+                        }
+                        double r = rng.NextDouble();
+                        int step = r < 0.3 ? trend : r < 0.36 ? trend * 2 : r < 0.42 ? rng.Next(-1, 2) : 0;
+                        step = Mathf.Clamp(step, -maxStep, maxStep);
+                        int next = Mathf.Clamp(f + step, floorMin, floorMax);
+                        // 上下の限界に着いたら、向きを変える
+                        if (next == floorMin || next == floorMax) trend = -Math.Sign(next);
+                        f = next;
+                    }
+                    floorY[Ci(Column(o, dir))] = f;
+                }
             }
         }
 
-        // ---------- 区間 ----------
-        // どれも x から何マス使ったかを返す。height は区間の終わりの地面の高さに更新する
-
-        // 起伏: 段差をつけて平らな地面を続ける。ときどき浮いた足場を置く
-        private int Walk(int x, int room)
+        private void BuildCeilings()
         {
-            int length = Mathf.Min(Range(4, 10), room);
-            height = ClampHeight(height + Range(-maxStep, maxStep));
-            Flat(x, length, height);
-            if (length >= 4 && rng.NextDouble() < 0.35) Platform(x + Range(0, length - 3), Range(3, 5), height + jumpReach);
-            return length;
-        }
-
-        // 丘: 階段で登り、てっぺんを歩いて、階段で下りる
-        private int Hill(int x, int room)
-        {
-            int steps = Range(1, 2);
-            int stepWidth = Range(2, 3);
-            int top = Range(3, 6);
-            int length = steps * stepWidth * 2 + top;
-            if (length > room) return Walk(x, room);
-            int start = height;
-            int i = x;
-            for (int s = 1; s <= steps; s++, i += stepWidth) Flat(i, stepWidth, ClampHeight(start + s * maxStep));
-            int peak = ClampHeight(start + steps * maxStep);
-            Flat(i, top, peak);
-            i += top;
-            AddItemSpot(i - top / 2, peak);
-            for (int s = steps - 1; s >= 0; s--, i += stepWidth) Flat(i, stepWidth, ClampHeight(start + s * maxStep));
-            height = start;
-            return length;
-        }
-
-        // 谷: 階段で下り、底を歩いて、階段で上がる。底には柱を1本立てることがある
-        private int Valley(int x, int room)
-        {
-            int steps = 2;
-            int stepWidth = Range(2, 3);
-            int floor = Range(4, 8);
-            int length = steps * stepWidth * 2 + floor;
-            if (length > room || height - steps * maxStep < minHeight) return Walk(x, room);
-            int start = height;
-            int i = x;
-            for (int s = 1; s <= steps; s++, i += stepWidth) Flat(i, stepWidth, start - s * maxStep);
-            int bottomY = start - steps * maxStep;
-            Flat(i, floor, bottomY);
-            if (floor >= 6 && rng.NextDouble() < 0.5) SetSurface(i + floor / 2, bottomY + maxStep);
-            i += floor;
-            for (int s = steps - 1; s >= 0; s--, i += stepWidth) Flat(i, stepWidth, start - s * maxStep);
-            height = start;
-            return length;
-        }
-
-        // 足場の塔: 平らな地面の上に、左右交互に足場を積む。てっぺんにアイテム
-        private int Tower(int x, int room)
-        {
-            int length = Range(9, 12);
-            if (length > room) return Walk(x, room);
-            Flat(x, length, height);
-            int tiers = Range(2, 3);
-            int y = height;
-            for (int t = 0; t < tiers; t++)
+            float noiseOffset = (Seed % 1000) * 0.37f;
+            for (int x = -HalfWidth; x < HalfWidth; x++)
             {
+                int o = Offset(x);
+                int room;
+                if (o < safeHalfWidth) room = 10;
+                else if (o >= TerrainEnd) room = 16;
+                else room = Mathf.RoundToInt(Mathf.Lerp(clearance.x, clearance.y, Mathf.PerlinNoise(x * 0.07f + noiseOffset, 0.37f)));
+                ceilY[Ci(x)] = floorY[Ci(x)] + room;
+            }
+        }
+
+        // 大きな空洞: 床はそのままで、天井をドームのように高くする
+        private void BuildChambers()
+        {
+            for (int dir = -1; dir <= 1; dir += 2)
+            {
+                int o = safeHalfWidth + rng.Next(6, 16);
+                while (true)
+                {
+                    int w = rng.Next(chamberWidth.x, chamberWidth.y + 1);
+                    int half = w / 2;
+                    int h = rng.Next(chamberHeight.x, chamberHeight.y + 1);
+                    int center = o + half;
+                    if (center + half >= TerrainEnd - 4) break;
+                    int cx = Column(center, dir);
+                    int baseY = floorY[Ci(cx)];
+                    for (int i = -half; i <= half; i++)
+                    {
+                        float t = i / (float)(half + 1);
+                        int dome = baseY + Mathf.RoundToInt(h * Mathf.Sqrt(Mathf.Max(0f, 1f - t * t)));
+                        int ci = Ci(cx + i);
+                        ceilY[ci] = Mathf.Max(ceilY[ci], dome);
+                    }
+                    chambers.Add(new Chamber { CenterX = cx, Half = half, Dir = dir });
+                    o += w + rng.Next(chamberGap.x, chamberGap.y + 1);
+                }
+            }
+        }
+
+        // 隣の床が高くても、くぐれるだけの高さを残す
+        private void FinishCeilings()
+        {
+            for (int x = -HalfWidth; x < HalfWidth; x++)
+            {
+                int ci = Ci(x);
+                int highest = floorY[ci];
+                if (x > -HalfWidth) highest = Mathf.Max(highest, floorY[ci - 1]);
+                if (x < HalfWidth - 1) highest = Mathf.Max(highest, floorY[ci + 1]);
+                ceilY[ci] = Mathf.Clamp(Mathf.Max(ceilY[ci], highest + 5), floorY[ci] + 5, worldTop - 2);
+            }
+        }
+
+        private void CarvePath()
+        {
+            for (int x = -HalfWidth; x < HalfWidth; x++)
+                for (int y = floorY[Ci(x)] + 1; y < ceilY[Ci(x)]; y++)
+                    SetAir(x, y, true);
+        }
+
+        // ---------- 空洞の足場と、上の抜け道 ----------
+
+        private void BuildLedgesAndTunnels()
+        {
+            foreach (var c in chambers)
+            {
+                int top = BuildLedges(c, out int topX, out int topLen);
+                if (top == int.MinValue) continue;
+                AddSpot(c.Dir, new Vector3(topX + topLen / 2f, top + 1.6f, 0f));
+                if (rng.NextDouble() < tunnelChance) BuildTunnel(c, topX, topLen, top);
+            }
+        }
+
+        // 左右交互に足場を積む。足場の下は 2 マス空け、上には跳べるだけの高さを残す。一番上の足場の高さを返す
+        private int BuildLedges(Chamber c, out int topX, out int topLen)
+        {
+            topX = 0;
+            topLen = 0;
+            int lo = c.CenterX - c.Half + 2, hi = c.CenterX + c.Half - 2;
+            int len = rng.Next(3, 6);
+            int lx = c.CenterX - len / 2 + rng.Next(-2, 3);
+            // 最初の足場は、すぐ横の床から跳べる高さにする
+            int y = MaxFloor(lx - 1, lx + len) + jumpReach;
+            bool right = rng.Next(2) == 0;
+            int top = int.MinValue;
+            for (int k = 0; k < 8; k++)
+            {
+                if (!LedgeFits(lx, len, y)) break;
+                for (int i = 0; i < len; i++) SetSolid(lx + i, y);
+                top = y;
+                topX = lx;
+                topLen = len;
+
+                // 次の足場は、今の足場のすぐ横の 3 マス上
+                int nextLen = rng.Next(3, 6);
+                int gap = rng.Next(0, 2);
+                int nx = right ? lx + len + gap : lx - gap - nextLen;
+                if (nx < lo || nx + nextLen - 1 > hi)
+                {
+                    right = !right;
+                    nx = right ? lx + len + gap : lx - gap - nextLen;
+                    if (nx < lo || nx + nextLen - 1 > hi) break;
+                }
+                lx = nx;
+                len = nextLen;
                 y += jumpReach;
-                int pLength = Range(3, 4);
-                int px = t % 2 == 0 ? x + 1 : x + length - 1 - pLength;
-                Platform(px, pLength, y);
-                if (t == tiers - 1) AddItemSpot(px + pLength / 2, y);
+                right = !right;
             }
-            return length;
+            return top;
         }
 
-        // 洞窟: 低い天井のある通路。天井の上にも乗れる
-        private int Cave(int x, int room)
+        private bool LedgeFits(int lx, int len, int y)
         {
-            int length = Range(8, 14);
-            if (length > room) return Walk(x, room);
-            Flat(x, length, height);
-            // 天井の下は 4 マス空ける。入口と出口は 1 マス空ける
-            for (int i = 1; i < length - 1; i++)
-                for (int y = height + 5; y <= height + 6; y++) SetTile(x + i, y);
-            // 天井に上がる足場
-            Platform(x - 2, 2, height + jumpReach);
-            AddItemSpot(x + length / 2, height + 6);
-            return length;
-        }
-
-        // 柱: 平らな地面に、跳び越える柱を何本か立てる
-        private int Pillars(int x, int room)
-        {
-            int length = Range(9, 13);
-            if (length > room) return Walk(x, room);
-            Flat(x, length, height);
-            for (int i = 2; i < length - 1; i += Range(3, 4)) SetSurface(x + i, ClampHeight(height + maxStep));
-            return length;
-        }
-
-        // 浮島の穴: 浅い穴の上に、足場を飛び石のように並べる。落ちても底から階段で上がれる
-        private int IslandPit(int x, int room)
-        {
-            int length = Range(8, 12);
-            int depth = 3;
-            if (length > room || height - depth < minHeight) return Walk(x, room);
-            int floorY = height - depth;
-            Flat(x, length, floorY);
-            // 両端の壁の内側に、1 段の足がかり
-            SetSurface(x, floorY + maxStep);
-            SetSurface(x + length - 1, floorY + maxStep);
-            for (int i = 2; i < length - 2; i += 3) Platform(i + x, 2, height);
-            // 次の区間は、穴の出口の足がかりの高さからつなぐ
-            height = floorY + maxStep;
-            return length;
-        }
-
-        // ---------- 部品 ----------
-
-        private void Flat(int x, int length, int y)
-        {
-            for (int i = 0; i < length; i++) SetSurface(x + i, y);
-        }
-
-        private void Platform(int x, int length, int y)
-        {
-            for (int i = 0; i < length; i++) SetTile(x + i, y);
-        }
-
-        // 中央からの距離 offset の列の地面の高さ
-        private void SetSurface(int offset, int y) => surface[Column(offset)] = y;
-
-        private void SetTile(int offset, int y) => tilemap.SetTile(new Vector3Int(Column(offset), y, 0), groundTile);
-
-        private void AddItemSpot(int offset, int groundY)
-        {
-            var spot = new Vector3(Column(offset) + 0.5f, groundY + 1.6f, 0f);
-            (dir > 0 ? itemSpotsRight : itemSpotsLeft).Add(spot);
-        }
-
-        // 右側は offset そのまま、左側は鏡写しの列
-        private int Column(int offset) => dir > 0 ? offset : -offset - 1;
-
-        private int ClampHeight(int y) => Mathf.Clamp(y, minHeight, maxHeight);
-
-        // min〜max(両端を含む)
-        private int Range(int min, int max) => rng.Next(min, max + 1);
-
-        private StageSegment Pick()
-        {
-            float total = 0f;
-            foreach (var s in segments) total += s.weight;
-            double pick = rng.NextDouble() * total;
-            foreach (var s in segments)
+            for (int x = lx - 1; x <= lx + len; x++)
             {
-                pick -= s.weight;
-                if (pick < 0) return s.segment;
+                if (x <= -HalfWidth || x >= HalfWidth - 1) return false;
+                int ci = Ci(x);
+                if (x >= lx && x < lx + len && y < floorY[ci] + jumpReach) return false;
+                // 足場の上で跳べるように、上に 4 マスの空きが要る
+                if (ceilY[ci] < y + 5) return false;
+                if (!IsAir(x, y + 1) || !IsAir(x, y + 2)) return false;
             }
-            return StageSegment.Walk;
+            return true;
         }
+
+        // 一番上の足場から外側へ横穴を掘る。最後は縦穴で通り道へ降りられるようにする。途中にアイテム
+        private void BuildTunnel(Chamber c, int topX, int topLen, int top)
+        {
+            int dir = c.Dir;
+            int x = dir > 0 ? topX + topLen : topX - 1;
+            int ty = top;
+            int length = rng.Next(16, 31);
+            int nextBend = rng.Next(4, 8);
+            for (int walked = 0; walked < length; walked++, x += dir)
+            {
+                if (x <= -HalfWidth + 1 || x >= HalfWidth - 2 || Offset(x) >= TerrainEnd - 2) break;
+                // ときどき 1 段だけ上下する
+                if (walked == nextBend)
+                {
+                    int next = ty + rng.Next(-1, 2);
+                    if (next + 6 < worldTop - 1 && next > floorY[Ci(x)] + jumpReach) ty = next;
+                    nextBend += rng.Next(4, 8);
+                }
+                SetSolidIfNotPath(x, ty);
+                for (int y = ty + 1; y <= ty + 4; y++) SetAir(x, y, true);
+                if (walked == length / 2) AddSpot(dir, new Vector3(x + 0.5f, ty + 1.6f, 0f));
+            }
+            // 縦穴(2 マス幅)で、通り道まで降りる
+            for (int i = 0; i < 2; i++)
+            {
+                int sx = x - dir * (i + 1);
+                if (sx <= -HalfWidth || sx >= HalfWidth - 1) continue;
+                int floor = floorY[Ci(sx)];
+                for (int y = ty + 4; y > floor; y--) SetAir(sx, y, true);
+            }
+        }
+
+        // ---------- 岩の中の穴とつらら ----------
+
+        // 通り道から 2 マス以上離れた岩に、ノイズで小さな穴をあける(見た目だけ。出入りはできない)
+        private void CarvePockets()
+        {
+            var near = new bool[solid.Length];
+            for (int y = worldBottom; y <= worldTop; y++)
+                for (int x = xMin; x < xMin + width; x++)
+                {
+                    if (!carved[Idx(x, y)]) continue;
+                    for (int dy = -2; dy <= 2; dy++)
+                        for (int dx = -2; dx <= 2; dx++)
+                            if (InBounds(x + dx, y + dy)) near[Idx(x + dx, y + dy)] = true;
+                }
+            float threshold = Mathf.Lerp(0.86f, 0.56f, pocketAmount);
+            float ox = (Seed % 977) * 0.13f, oy = (Seed % 613) * 0.17f;
+            for (int y = worldBottom + 2; y <= worldTop - 2; y++)
+                for (int x = xMin + 2; x < xMin + width - 2; x++)
+                {
+                    int i = Idx(x, y);
+                    if (near[i] || !solid[i]) continue;
+                    float n = Mathf.PerlinNoise(x * 0.13f + ox, y * 0.19f + oy);
+                    if (n > threshold) solid[i] = false;
+                }
+        }
+
+        private void AddStalactites()
+        {
+            for (int x = -HalfWidth + 1; x < HalfWidth - 1; x++)
+            {
+                int ci = Ci(x);
+                if (Offset(x) < safeHalfWidth || ceilY[ci] - floorY[ci] < 8 || rng.NextDouble() > stalactiteChance) continue;
+                int length = rng.Next(1, 3);
+                for (int k = 1; k <= length; k++)
+                {
+                    int y = ceilY[ci] - k;
+                    if (y <= floorY[ci] + 5 || !IsSolid(x, y + 1)) break;
+                    solid[Idx(x, y)] = true;
+                }
+            }
+        }
+
+        // ---------- タイル ----------
+
+        private void WriteTiles()
+        {
+            if (pixelArt)
+            {
+                WritePixelArt();
+                return;
+            }
+            if (pixels != null) pixels.Rebuild(null);
+            if (tilemap.TryGetComponent(out TilemapRenderer groundRenderer)) groundRenderer.enabled = true;
+            foreach (Biome b in Enum.GetValues(typeof(Biome)))
+                if (!tileSets.TryGetValue(b, out var cached) || !cached.IsValid) tileSets[b] = new CaveTileSet(CaveTileSet.DefaultPalette(b), 1234 + (int)b * 17);
+
+            var bounds = new BoundsInt(xMin, worldBottom, 0, width, height, 1);
+            var ground = new TileBase[width * height];
+            var back = new TileBase[width * height];
+            for (int y = worldBottom; y <= worldTop; y++)
+                for (int x = xMin; x < xMin + width; x++)
+                {
+                    int i = Idx(x, y);
+                    var set = tileSets[CellBiome(x, y)];
+                    float h = CaveTileSet.Hash(x, y, 77);
+                    // 大きなむらで明るさの段を決め、境目は点をまぜてぼかす(同じ模様の繰り返しを目立たなくする)
+                    float broad = Mathf.PerlinNoise(x * 0.07f + 31.7f, y * 0.07f + 7.3f) * (CaveTileSet.Shades - 0.01f);
+                    int shade = Mathf.FloorToInt(broad + (CaveTileSet.Hash(x, y, 13) - 0.5f) * 0.6f);
+                    back[i] = set.Background((int)(h * 4f), shade);
+                    if (!solid[i]) continue;
+                    int mask = 0;
+                    if (!IsSolid(x, y + 1)) mask |= CaveTileSet.OpenUp;
+                    if (!IsSolid(x, y - 1)) mask |= CaveTileSet.OpenDown;
+                    if (!IsSolid(x - 1, y)) mask |= CaveTileSet.OpenLeft;
+                    if (!IsSolid(x + 1, y)) mask |= CaveTileSet.OpenRight;
+                    int variant = h < 0.05f ? 2 : h < 0.55f ? 0 : 1;
+                    ground[i] = set.Ground(mask, variant, shade);
+                }
+            tilemap.ClearAllTiles();
+            tilemap.SetTilesBlock(bounds, ground);
+            tilemap.CompressBounds();
+            var backMap = EnsureBackground();
+            backMap.ClearAllTiles();
+            backMap.SetTilesBlock(bounds, back);
+        }
+
+        // 当たり判定だけのタイルを置き、見た目は CavePixelRenderer に任せる
+        private void WritePixelArt()
+        {
+            if (collisionTile == null)
+            {
+                collisionTile = ScriptableObject.CreateInstance<Tile>();
+                collisionTile.hideFlags = HideFlags.DontSave;
+                collisionTile.colliderType = Tile.ColliderType.Grid;
+            }
+            var bounds = new BoundsInt(xMin, worldBottom, 0, width, height, 1);
+            var ground = new TileBase[width * height];
+            for (int i = 0; i < ground.Length; i++)
+                if (solid[i]) ground[i] = collisionTile;
+            tilemap.ClearAllTiles();
+            tilemap.SetTilesBlock(bounds, ground);
+            tilemap.CompressBounds();
+            var groundRenderer = tilemap.GetComponent<TilemapRenderer>();
+            if (groundRenderer != null) groundRenderer.enabled = false;
+            var parent = tilemap.transform.parent != null ? tilemap.transform.parent : tilemap.transform;
+            var oldBack = parent.Find("CaveBackground");
+            if (oldBack != null) oldBack.gameObject.SetActive(false);
+
+            if (pixels == null && !TryGetComponent(out pixels)) pixels = gameObject.AddComponent<CavePixelRenderer>();
+            if (groundRenderer != null) pixels.SetMaterial(groundRenderer.sharedMaterial);
+            var palettes = new BiomePalette[Enum.GetValues(typeof(Biome)).Length];
+            for (int b = 0; b < palettes.Length; b++) palettes[b] = CaveTileSet.DefaultPalette((Biome)b);
+            pixels.Rebuild(new CavePixelRenderer.Snapshot
+            {
+                XMin = xMin,
+                YMin = worldBottom,
+                Width = width,
+                Height = height,
+                Solid = (bool[])solid.Clone(),
+                SafeHalfWidth = safeHalfWidth,
+                TerrainEnd = TerrainEnd,
+                Seed = Seed % 10007,
+                Palettes = palettes,
+            });
+        }
+
+        private Tilemap EnsureBackground()
+        {
+            if (backTilemap != null) return backTilemap;
+            var parent = tilemap.transform.parent != null ? tilemap.transform.parent : tilemap.transform;
+            var found = parent.Find("CaveBackground");
+            GameObject go;
+            if (found != null) go = found.gameObject;
+            else
+            {
+                go = new GameObject("CaveBackground", typeof(Tilemap), typeof(TilemapRenderer));
+                go.transform.SetParent(parent, false);
+            }
+            if (!Application.isPlaying) go.hideFlags = HideFlags.DontSave;
+            var renderer = go.GetComponent<TilemapRenderer>();
+            var groundRenderer = tilemap.GetComponent<TilemapRenderer>();
+            if (groundRenderer != null)
+            {
+                renderer.sharedMaterial = groundRenderer.sharedMaterial;
+                renderer.sortingLayerID = groundRenderer.sortingLayerID;
+            }
+            renderer.sortingOrder = -50;
+            backTilemap = go.GetComponent<Tilemap>();
+            return backTilemap;
+        }
+
+        // ---------- 飾り ----------
+
+        private void BuildDecor()
+        {
+            if (decorRoot == null)
+            {
+                var found = transform.Find("Decor");
+                decorRoot = found != null ? found : new GameObject("Decor").transform;
+                decorRoot.SetParent(transform, false);
+            }
+            if (!Application.isPlaying) decorRoot.gameObject.hideFlags = HideFlags.DontSave;
+            for (int i = decorRoot.childCount - 1; i >= 0; i--)
+            {
+                if (Application.isPlaying) Destroy(decorRoot.GetChild(i).gameObject);
+                else DestroyImmediate(decorRoot.GetChild(i).gameObject);
+            }
+
+            var drng = new Random(Seed ^ 0x5bd1e995);
+            BuildShrine();
+            int lastFloor = int.MinValue, lastCeil = int.MinValue;
+            for (int x = -HalfWidth + 2; x < HalfWidth - 2; x++)
+            {
+                int o = Offset(x);
+                if (o < safeHalfWidth) continue;
+                var biome = ColumnBiome(x);
+                int floor = floorY[Ci(x)];
+                bool flat = floorY[Ci(x - 1)] == floor && floorY[Ci(x + 1)] == floor && IsAir(x, floor + 1) && IsAir(x, floor + 2);
+                float cx = x + 0.5f;
+
+                // ボスの巣の入口に骨のトーテム
+                if (o == TerrainEnd - 2)
+                {
+                    Place(decor.skullTotem, cx, floor + 1, false, true, new Color(1f, 0.25f, 0.2f), 3.5f, 0.9f);
+                    continue;
+                }
+
+                if (flat && x - lastFloor >= 3 && drng.NextDouble() < 0.22 * decorDensity)
+                {
+                    lastFloor = x;
+                    PlaceFloorDecor(biome, cx, floor + 1, drng);
+                }
+
+                int ceil = ActualCeiling(x, floor);
+                if (ceil - floor > 6 && x - lastCeil >= 4 && drng.NextDouble() < 0.1 * decorDensity)
+                {
+                    lastCeil = x;
+                    if (biome == Biome.Fungal || biome == Biome.FungalLair)
+                        Place(decor.hangingMoss, cx, ceil, true, true, new Color(0.55f, 1f, 0.6f), 2.6f, 0.7f, new Vector3(0f, -0.35f, 0f));
+                    else if (biome == Biome.Ember)
+                        Place(decor.crystalAmber, cx, ceil, true, true, new Color(1f, 0.7f, 0.3f), 2.8f, 0.8f, Vector3.zero, flipY: true);
+                }
+            }
+        }
+
+        private void PlaceFloorDecor(Biome biome, float x, float y, Random r)
+        {
+            double pick = r.NextDouble();
+            switch (biome)
+            {
+                case Biome.Fungal:
+                    if (pick < 0.35) Place(decor.mushroomSmall, x, y, false, true, new Color(0.45f, 1f, 0.9f), 2.2f, 0.7f);
+                    else if (pick < 0.6) Place(decor.mushroomBig, x, y, false, true, new Color(0.3f, 1f, 0.85f), 4f, 0.9f, new Vector3(0f, 0.25f, 0f));
+                    else if (pick < 0.85) Place(decor.crystalBlue, x, y, false, true, new Color(0.4f, 0.85f, 1f), 3.2f, 0.9f);
+                    else Place(decor.stalagmite, x, y, false, false, Color.clear, 0f, 0f);
+                    break;
+                case Biome.Ember:
+                    if (pick < 0.4) Place(decor.emberRock, x, y, false, true, new Color(1f, 0.5f, 0.15f), 2.6f, 0.9f);
+                    else if (pick < 0.65) Place(decor.crystalAmber, x, y, false, true, new Color(1f, 0.72f, 0.3f), 3.2f, 0.9f);
+                    else Place(decor.stalagmite, x, y, false, false, Color.clear, 0f, 0f);
+                    break;
+                case Biome.FungalLair:
+                    if (pick < 0.5) Place(decor.bones, x, y, false, false, Color.clear, 0f, 0f);
+                    else Place(decor.mushroomSmall, x, y, false, true, new Color(0.8f, 0.5f, 1f), 2.4f, 0.8f);
+                    break;
+                case Biome.EmberLair:
+                    if (pick < 0.5) Place(decor.bones, x, y, false, false, Color.clear, 0f, 0f);
+                    else Place(decor.emberRock, x, y, false, true, new Color(1f, 0.35f, 0.15f), 2.6f, 0.9f);
+                    break;
+            }
+        }
+
+        // 真ん中の祠: 石碑と、左右の石灯籠
+        private void BuildShrine()
+        {
+            Place(decor.monolith, -3.5f, 1f, false, true, new Color(1f, 0.82f, 0.4f), 5f, 0.9f, new Vector3(0f, 0.2f, 0f), sortingOrder: -8);
+            foreach (float lx in new[] { -9.5f, 8.5f })
+                Place(decor.lantern, lx, 1f, false, true, new Color(1f, 0.75f, 0.45f), 5.5f, 1f, new Vector3(0f, 0.15f, 0f));
+        }
+
+        private void Place(Sprite sprite, float x, float y, bool hanging, bool glow, Color lightColor, float lightRadius, float lightIntensity,
+            Vector3 lightOffset = default, bool flipY = false, int sortingOrder = -5)
+        {
+            if (sprite == null) return;
+            var go = new GameObject(sprite.name);
+            go.transform.SetParent(decorRoot, false);
+            float h = sprite.bounds.size.y;
+            go.transform.position = new Vector3(x, hanging ? y - h / 2f : y + h / 2f, 0f);
+            var sr = go.AddComponent<SpriteRenderer>();
+            sr.sprite = sprite;
+            sr.sortingOrder = sortingOrder;
+            sr.flipX = CaveTileSet.Hash(Mathf.RoundToInt(x * 10f), Mathf.RoundToInt(y), 5) < 0.5f;
+            sr.flipY = flipY;
+            if (glow) sr.sharedMaterial = Lighting.Unlit;
+            else if (tilemap.TryGetComponent(out TilemapRenderer tr)) sr.sharedMaterial = tr.sharedMaterial;
+            if (lightRadius > 0f) Lighting.PointLight(go.transform, lightOffset, lightColor, lightIntensity * decorLightBoost, lightRadius * 1.2f);
+        }
+
+        // 床から上へたどって、最初の岩(つららを含む)の高さ
+        private int ActualCeiling(int x, int floor)
+        {
+            int y = floor + 1;
+            while (y < worldTop && !IsSolid(x, y)) y++;
+            return y;
+        }
+
+        // ---------- アイテム ----------
+
+        private void AddSpot(int dir, Vector3 spot) => (dir > 0 ? spotsRight : spotsLeft).Add(spot);
 
         private void PlaceItems()
         {
             if (itemPrefabs.Length == 0) return;
-            foreach (var spots in new[] { itemSpotsLeft, itemSpotsRight })
+            for (int side = -1; side <= 1; side += 2)
             {
-                // ごほうびの場所から、重ならないように選ぶ
+                var spots = side > 0 ? spotsRight : spotsLeft;
+                // ごほうびの場所が足りなければ、通り道の床にも置く
+                while (spots.Count < itemsPerSide)
+                {
+                    float x = side * (safeHalfWidth + (float)rng.NextDouble() * terrainWidth);
+                    spots.Add(StandingPoint(x, 0.6f));
+                }
                 for (int i = 0; i < itemsPerSide && spots.Count > 0; i++)
                 {
                     int k = rng.Next(spots.Count);
@@ -318,12 +636,102 @@ namespace Drop
             }
         }
 
-        // x の位置の地面の上。height は地面からの高さ
+        // ---------- 外から使う ----------
+
+        // x の位置の通り道の床の上。heightAboveGround は床からの高さ
         public Vector3 StandingPoint(float x, float heightAboveGround)
         {
-            int column = Mathf.FloorToInt(x);
-            int top = surface.TryGetValue(column, out int y) ? y : baseHeight;
+            int column = Mathf.Clamp(Mathf.FloorToInt(x), -HalfWidth, HalfWidth - 1);
+            int top = floorY != null ? floorY[Ci(column)] : 0;
             return new Vector3(column + 0.5f, top + 1 + heightAboveGround, 0f);
         }
+
+        public int FloorAt(float x) => floorY != null ? floorY[Ci(Mathf.Clamp(Mathf.FloorToInt(x), -HalfWidth, HalfWidth - 1))] : 0;
+
+        public bool IsSolid(int x, int y) => !InBounds(x, y) || solid == null || solid[Idx(x, y)];
+
+        public Biome BiomeAt(float x) => ColumnBiome(Mathf.FloorToInt(x));
+
+        // ---------- 内部 ----------
+
+        private Biome ColumnBiome(int x)
+        {
+            int o = Offset(x);
+            if (o < safeHalfWidth) return Biome.Shrine;
+            bool right = x >= 0;
+            if (o >= TerrainEnd) return right ? Biome.EmberLair : Biome.FungalLair;
+            return right ? Biome.Ember : Biome.Fungal;
+        }
+
+        // バイオームの境目は、ゆらぎを付けたうえで点をまぜてぼかす
+        private Biome CellBiome(int x, int y)
+        {
+            const float band = 3f;
+            int o = Offset(x);
+            bool right = x >= 0;
+            float wobble = (Mathf.PerlinNoise(y * 0.15f + (right ? 17.3f : 0f), x * 0.05f) - 0.5f) * 7f;
+            float of = o + wobble;
+            Biome inner, outer;
+            float edge;
+            if (of < safeHalfWidth + band)
+            {
+                inner = Biome.Shrine;
+                outer = right ? Biome.Ember : Biome.Fungal;
+                edge = safeHalfWidth;
+            }
+            else if (of > TerrainEnd - band)
+            {
+                inner = right ? Biome.Ember : Biome.Fungal;
+                outer = right ? Biome.EmberLair : Biome.FungalLair;
+                edge = TerrainEnd;
+            }
+            else return right ? Biome.Ember : Biome.Fungal;
+            float t = Mathf.InverseLerp(edge - band, edge + band, of);
+            return CaveTileSet.Hash(x, y, 91) < t ? outer : inner;
+        }
+
+        private int MaxFloor(int a, int b)
+        {
+            int m = int.MinValue;
+            for (int x = a; x <= b; x++)
+                if (x >= -HalfWidth && x < HalfWidth) m = Mathf.Max(m, floorY[Ci(x)]);
+            return m == int.MinValue ? 0 : m;
+        }
+
+        private void SetAir(int x, int y, bool asPath)
+        {
+            if (!InBounds(x, y) || x <= xMin || x >= xMin + width - 1 || y <= worldBottom) return;
+            int i = Idx(x, y);
+            solid[i] = false;
+            if (asPath) carved[i] = true;
+        }
+
+        private void SetSolid(int x, int y)
+        {
+            if (!InBounds(x, y)) return;
+            solid[Idx(x, y)] = true;
+            carved[Idx(x, y)] = true;
+        }
+
+        // 抜け道の床。下の通り道の床そのものは変えない
+        private void SetSolidIfNotPath(int x, int y)
+        {
+            if (!InBounds(x, y)) return;
+            if (y <= floorY[Ci(x)] + 2) return;
+            SetSolid(x, y);
+        }
+
+        private bool IsAir(int x, int y) => InBounds(x, y) && !solid[Idx(x, y)];
+
+        private bool InBounds(int x, int y) => x >= xMin && x < xMin + width && y >= worldBottom && y <= worldTop;
+
+        private int Idx(int x, int y) => (x - xMin) + (y - worldBottom) * width;
+
+        private int Ci(int x) => x - xMin;
+
+        // 中央からの距離。右は x、左は -x-1
+        private static int Offset(int x) => x >= 0 ? x : -x - 1;
+
+        private static int Column(int offset, int dir) => dir > 0 ? offset : -offset - 1;
     }
 }
