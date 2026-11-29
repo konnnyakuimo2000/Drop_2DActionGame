@@ -5,6 +5,7 @@ namespace Drop
 {
     // プレイヤーの HP を fill の横幅(anchorMax.x)で表示し、死亡したら gameOverPanel を表示する
     // 経験値バーは HP バーを複製して、その下に作る。レベルアップの選択画面は LevelUpMenu
+    // 右上のミニマップ(MinimapView)と、右下の拾ったアイテムの表示(ItemPickupToast)も、なければ付ける
     public class Hud : MonoBehaviour
     {
         [SerializeField] private RectTransform fill;
@@ -35,6 +36,9 @@ namespace Drop
             menu.Bind(experience, stats, label.font);
             // ゲームオーバーの表示を選択画面より手前に保つ
             gameOverPanel.transform.SetAsLastSibling();
+
+            if (!TryGetComponent(out MinimapView _)) gameObject.AddComponent<MinimapView>();
+            if (!TryGetComponent(out ItemPickupToast _)) gameObject.AddComponent<ItemPickupToast>();
         }
 
         private void Refresh(float hp, float max)

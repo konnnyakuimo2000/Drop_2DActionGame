@@ -15,7 +15,9 @@ namespace Drop
             if (!PlayerController.TryGetFromCollider(other, out var player)) return;
 
             float m = ItemRarityTable.MultiplierOf(this);
-            player.Stats.AddModifier(stat, kind, ItemRarityTable.Scale(kind, value, m), duration);
+            float scaled = ItemRarityTable.Scale(kind, value, m);
+            player.Stats.AddModifier(stat, kind, scaled, duration);
+            ItemPickupNotifier.Notify(this, ItemPickupNotifier.Describe(stat, kind, scaled, duration));
 
             Destroy(gameObject);
         }
