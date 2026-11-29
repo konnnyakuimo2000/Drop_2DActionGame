@@ -6,6 +6,7 @@ namespace Drop
 {
     // 触れると経験値が入って消える。Item レイヤーに置くと磁石で引き寄せられる
     // 経験値の量で色と大きさが変わる。プレイヤーの吸い寄せ範囲(Stats.PickupRange)に入ると、プレイヤーへ飛んでいく
+    // 出てから scatterTime 秒は吸い寄せも拾うこともできず、飛び散る様子が見える
     // 玉が maxOrbs を超えたら、古い玉から1つの大きな玉にまとめる
     public class ExperienceOrb : MonoBehaviour
     {
@@ -23,12 +24,13 @@ namespace Drop
         [SerializeField] private Tier[] tiers =
         {
             new Tier { minAmount = 0f, color = new Color(0.35f, 0.8f, 1f), scale = 1f },
-            new Tier { minAmount = 2f, color = new Color(0.4f, 1f, 0.45f), scale = 1.2f },
-            new Tier { minAmount = 5f, color = new Color(1f, 0.4f, 0.4f), scale = 1.4f },
-            new Tier { minAmount = 15f, color = new Color(1f, 0.85f, 0.25f), scale = 1.7f },
+            new Tier { minAmount = 0.5f, color = new Color(0.4f, 1f, 0.45f), scale = 1.2f },
+            new Tier { minAmount = 1.5f, color = new Color(1f, 0.4f, 0.4f), scale = 1.4f },
+            new Tier { minAmount = 5f, color = new Color(1f, 0.85f, 0.25f), scale = 1.7f },
         };
         [SerializeField] private float pullSpeed = 4f;
         [SerializeField] private float pullAcceleration = 25f;
+        [SerializeField, Min(0f)] private float scatterTime = 0.6f;
         [SerializeField, Min(1)] private int maxOrbs = 150;
 
         // シーン内の玉。古い順。ドメインリロードが無効なので、Play のたびに空にする
@@ -39,6 +41,7 @@ namespace Drop
         private Collider2D[] solidColliders;
         private bool pulled;
         private float speed;
+        private float spawnTime;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics()
@@ -66,6 +69,7 @@ namespace Drop
             foreach (var c in GetComponents<Collider2D>())
                 if (!c.isTrigger) list.Add(c);
             solidColliders = list.ToArray();
+            spawnTime = Time.time;
             Refresh();
         }
 
@@ -84,7 +88,7 @@ namespace Drop
         private void FixedUpdate()
         {
             var player = PlayerController.Current;
-            if (player == null || player.Stats.IsDead) return;
+            if (player == null || player.Stats.IsDead || Time.time < spawnTime + scatterTime) return;
             Vector2 target = player.transform.position;
             Vector2 pos = transform.position;
 
@@ -114,9 +118,10 @@ namespace Drop
             }
         }
 
-        private void OnTriggerEnter2D(Collider2D other)
+        // 飛び散っている間に重なっていても、あとで拾えるように Stay で調べる
+        private void OnTriggerStay2D(Collider2D other)
         {
-            if (amount <= 0f || !PlayerController.TryGetFromCollider(other, out var player)) return;
+            if (amount <= 0f || Time.time < spawnTime + scatterTime || !PlayerController.TryGetFromCollider(other, out var player)) return;
             PlayerExperience.Of(player).Add(amount);
             // 同じフレームに2回呼ばれても二重に入れない
             amount = 0f;
