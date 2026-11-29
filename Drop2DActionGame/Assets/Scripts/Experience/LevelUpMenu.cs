@@ -37,6 +37,7 @@ namespace Drop
             new Upgrade { label = "キック速度", stat = StatType.DropKickSpeed, kind = ModifierKind.Multiply, min = 1.05f, max = 1.15f, step = 0.01f },
             new Upgrade { label = "運", stat = StatType.Luck, kind = ModifierKind.Add, min = 0.1f, max = 0.4f, step = 0.05f },
             new Upgrade { label = "ドロップ率", stat = StatType.DropRate, kind = ModifierKind.Add, min = 0.1f, max = 0.3f, step = 0.05f },
+            new Upgrade { label = "吸い寄せ範囲", stat = StatType.PickupRange, kind = ModifierKind.Add, min = 0.5f, max = 1f, step = 0.25f },
         };
         [SerializeField] private Color selectedColor = new Color(1f, 0.85f, 0.3f, 1f);
         [SerializeField] private Color normalColor = new Color(0.15f, 0.15f, 0.2f, 0.95f);

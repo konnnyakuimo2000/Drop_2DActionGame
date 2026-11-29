@@ -50,8 +50,8 @@ namespace Drop
         private const float NameCol = 150f;
 
         // StatType の順に並べる
-        private static readonly string[] statFields = { "maxHP", "attack", "defense", "moveSpeed", "jumpPower", "dropKickSpeed", "luck", "dropRate" };
-        private static readonly string[] statNames = { "最大HP", "攻撃力", "防御力", "移動速度", "ジャンプ力", "キック速度", "運", "ドロップ率" };
+        private static readonly string[] statFields = { "maxHP", "attack", "defense", "moveSpeed", "jumpPower", "dropKickSpeed", "luck", "dropRate", "pickupRange" };
+        private static readonly string[] statNames = { "最大HP", "攻撃力", "防御力", "移動速度", "ジャンプ力", "キック速度", "運", "ドロップ率", "吸い寄せ範囲" };
         private static readonly string[] strategyNames = { "ランダムに選ぶ", "出たら優先して選ぶ", "毎回選ぶ(上限)" };
         private static readonly ItemRarity[] rarities = (ItemRarity[])Enum.GetValues(typeof(ItemRarity));
 
