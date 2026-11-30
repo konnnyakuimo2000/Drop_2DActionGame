@@ -14,6 +14,8 @@ namespace Drop
             public CanvasGroup Group;
             public float Age;
             public float Height;
+            public Text Title, Rarity, Effect;
+            public RectTransform Band;
         }
 
         [SerializeField] private float showSeconds = 3.2f;
@@ -26,30 +28,51 @@ namespace Drop
 
         private readonly List<Entry> entries = new List<Entry>();
         private RectTransform root;
+        private Canvas canvas;
+        private Vector2 layoutSize;
+        private float layoutScale;
+        public float RightInset => margin.x + entrySize.x;
 
         private void OnEnable() => ItemPickupNotifier.OnPicked += Show;
 
         private void OnDisable() => ItemPickupNotifier.OnPicked -= Show;
 
-        private void Awake() => root = UiKit.CreateCanvas("ItemPickupToast", 5);
+        private void Awake()
+        {
+            root = UiKit.CreateCanvas("ItemPickupToast", 5);
+            canvas = root.GetComponent<Canvas>();
+        }
 
         private void OnDestroy()
         {
             if (root != null) Destroy(root.gameObject);
         }
 
+        public void SetVisible(bool visible) => root.gameObject.SetActive(visible);
+
         private void Update()
         {
+            if (!root.gameObject.activeSelf) return;
+            var size = root.rect.size;
+            float scale = canvas.scaleFactor;
+            if (layoutSize != size || layoutScale != scale)
+            {
+                layoutSize = size;
+                layoutScale = scale;
+                foreach (var entry in entries) SizeEntry(entry);
+                Layout();
+            }
             for (int i = entries.Count - 1; i >= 0; i--)
             {
                 var e = entries[i];
+                if (!e.Rect.gameObject.activeSelf) continue;
                 e.Age += Time.unscaledDeltaTime;
                 float left = showSeconds + fadeSeconds - e.Age;
                 e.Group.alpha = Mathf.Clamp01(left / fadeSeconds);
                 // 右からすべり込む
                 float slide = Mathf.Clamp01(e.Age / 0.18f);
                 var pos = e.Rect.anchoredPosition;
-                pos.x = -margin.x + (1f - slide * (2f - slide)) * 160f;
+                pos.x = -margin.x * slide * (2f - slide);
                 e.Rect.anchoredPosition = pos;
                 if (left > 0f) continue;
                 Destroy(e.Rect.gameObject);
@@ -63,7 +86,7 @@ namespace Drop
             var color = ItemRarityColors.Get(info.Rarity);
 
             var panel = UiKit.Panel(root, "Toast");
-            var rect = UiKit.Place(panel.rectTransform, new Vector2(1f, 0f), new Vector2(-margin.x + 160f, margin.y), entrySize, new Vector2(1f, 0f));
+            var rect = UiKit.Place(panel.rectTransform, new Vector2(1f, 0f), new Vector2(0f, margin.y), entrySize, new Vector2(1f, 0f));
             var group = panel.gameObject.AddComponent<CanvasGroup>();
             group.blocksRaycasts = false;
 
@@ -75,26 +98,21 @@ namespace Drop
             var iconBack = UiKit.Panel(panel.transform, "IconBack", UiKit.BarBackSprite);
             UiKit.Place(iconBack.rectTransform, new Vector2(0f, 0.5f), new Vector2(30f, 0f), new Vector2(iconSize, iconSize), new Vector2(0f, 0.5f));
             var icon = UiKit.Picture(iconBack.transform, "Icon", info.Icon, Color.white);
-            UiKit.Stretch(icon.rectTransform, 8f);
+            UiKit.Stretch(icon.rectTransform, 16f);
             icon.enabled = info.Icon != null;
 
             float textLeft = 30f + iconSize + 16f;
             var title = UiKit.Label(panel.transform, info.Name, UiKit.Body, color, TextAnchor.UpperLeft);
-            UiKit.Place(title.rectTransform, new Vector2(0f, 1f), new Vector2(textLeft, -10f), new Vector2(entrySize.x - textLeft - 14f, 44f), new Vector2(0f, 1f));
             var rarity = UiKit.Label(panel.transform, ItemPickupNotifier.RarityName(info.Rarity), UiKit.Small, color, TextAnchor.UpperLeft);
-            UiKit.Place(rarity.rectTransform, new Vector2(0f, 1f), new Vector2(textLeft, -52f), new Vector2(entrySize.x - textLeft - 14f, 32f), new Vector2(0f, 1f));
-
             var effect = UiKit.Label(panel.transform, info.Effect, UiKit.Small, UiKit.TextColor, TextAnchor.UpperLeft);
-            effect.horizontalOverflow = HorizontalWrapMode.Wrap;
-            float effectWidth = entrySize.x - textLeft - 14f;
-            UiKit.Place(effect.rectTransform, new Vector2(0f, 1f), new Vector2(textLeft, -84f), new Vector2(effectWidth, 80f), new Vector2(0f, 1f));
-            float effectHeight = Mathf.Ceil(effect.preferredHeight);
-            effect.rectTransform.sizeDelta = new Vector2(effectWidth, effectHeight + 4f);
-            float height = Mathf.Max(entrySize.y, 84f + effectHeight + 16f);
-            rect.sizeDelta = new Vector2(entrySize.x, height);
-            band.rectTransform.sizeDelta = new Vector2(10f, height - 24f);
-
-            entries.Add(new Entry { Rect = rect, Group = group, Height = height });
+            foreach (var label in new[] { title, rarity, effect })
+            {
+                label.horizontalOverflow = HorizontalWrapMode.Wrap;
+                UiKit.Place(label.rectTransform, Vector2.up, new Vector2(textLeft, 0f), new Vector2(entrySize.x - textLeft - 16f, 0f));
+            }
+            var entry = new Entry { Rect = rect, Group = group, Band = band.rectTransform, Title = title, Rarity = rarity, Effect = effect };
+            SizeEntry(entry);
+            entries.Add(entry);
             while (entries.Count > maxEntries)
             {
                 Destroy(entries[0].Rect.gameObject);
@@ -103,12 +121,34 @@ namespace Drop
             Layout();
         }
 
-        // 新しいものを一番下に、古いものほど上に積む
+        private void SizeEntry(Entry entry)
+        {
+            float y = 12f;
+            y = PlaceLine(entry.Title, y);
+            y = PlaceLine(entry.Rarity, y);
+            y = PlaceLine(entry.Effect, y);
+            entry.Height = Mathf.Max(entrySize.y, y + 12f);
+            entry.Rect.sizeDelta = new Vector2(entrySize.x, entry.Height);
+            entry.Band.sizeDelta = new Vector2(10f, entry.Height - 24f);
+        }
+
+        private static float PlaceLine(Text label, float y)
+        {
+            float height = Mathf.Ceil(label.preferredHeight) + 4f;
+            var rect = label.rectTransform;
+            rect.anchoredPosition = new Vector2(rect.anchoredPosition.x, -y);
+            rect.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, height);
+            return y + height;
+        }
+
+        // 中央の道案内に届く通知は、下に空きができてから表示する
         private void Layout()
         {
             float y = margin.y;
             for (int i = entries.Count - 1; i >= 0; i--)
             {
+                bool fits = i == entries.Count - 1 || y + entries[i].Height <= root.rect.height * 0.5f - 28f;
+                entries[i].Rect.gameObject.SetActive(fits);
                 var pos = entries[i].Rect.anchoredPosition;
                 pos.y = y;
                 entries[i].Rect.anchoredPosition = pos;

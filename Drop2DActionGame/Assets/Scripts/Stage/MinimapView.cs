@@ -37,6 +37,9 @@ namespace Drop
         private StageGenerator stage;
         private RectTransform canvasRoot;
         private RectTransform map;
+        private Text regionName;
+        private Image regionIcon;
+        private Biome? shownBiome;
         private RawImage image;
         private RectTransform playerDot;
         private RectTransform view;
@@ -102,8 +105,15 @@ namespace Drop
             // 枠の上の帯に見出し、その下に地図。枠は地図の大きさに合わせる
             var frame = UiKit.Panel(canvasRoot, "Frame");
             UiKit.Place(frame.rectTransform, Vector2.one, -margin + new Vector2(FramePad, FramePad), mapSize + new Vector2(FramePad * 2f, FramePad + LabelBand));
-            var label = UiKit.Label(frame.transform, "The Depths", UiKit.Body, UiKit.Accent, TextAnchor.UpperLeft);
-            UiKit.Place(label.rectTransform, new Vector2(0f, 1f), new Vector2(18f, -4f), new Vector2(Mathf.Max(0f, mapSize.x - 12f), 40f), new Vector2(0f, 1f));
+            var topLeft = new Vector2(0f, 1f);
+            regionIcon = UiKit.Picture(frame.transform, "RegionSeal", PixelIcons.Get(PixelIcons.Icon.Gem), Color.white);
+            UiKit.Place(regionIcon.rectTransform, topLeft, new Vector2(18f, -16f), new Vector2(28f, 28f));
+            regionName = UiKit.Label(frame.transform, "The Depths", UiKit.Body, UiKit.TextColor, TextAnchor.MiddleLeft);
+            UiKit.Place(regionName.rectTransform, topLeft, new Vector2(58f, -4f), new Vector2(Mathf.Max(1f, mapSize.x - 52f), 52f));
+            regionName.resizeTextForBestFit = true;
+            regionName.resizeTextMinSize = 16;
+            regionName.resizeTextMaxSize = UiKit.Body;
+            regionName.horizontalOverflow = HorizontalWrapMode.Wrap;
 
             map = UiKit.Rect(canvasRoot, "Map");
             UiKit.Place(map, Vector2.one, -margin - new Vector2(0f, LabelBand - FramePad), mapSize);
@@ -117,6 +127,23 @@ namespace Drop
             playerDot = CreateDot(playerColor, new Vector2(8f, 8f));
             var focus = Camera.main != null ? Camera.main.transform.position : Vector3.zero;
             UpdateWindow(focus);
+        }
+
+        private void ShowRegion(Biome biome)
+        {
+            if (shownBiome == biome) return;
+            shownBiome = biome;
+            regionName.text = biome switch
+            {
+                Biome.Fungal => "Fungal Hollow",
+                Biome.Ember => "Ember Pits",
+                Biome.FungalLair => "Mycola's Lair",
+                Biome.EmberLair => "Ignas's Lair",
+                _ => "Lantern Shrine"
+            };
+            bool lair = biome == Biome.FungalLair || biome == Biome.EmberLair;
+            regionIcon.sprite = PixelIcons.Get(lair ? PixelIcons.Icon.Crown : PixelIcons.Icon.Gem);
+            regionIcon.color = CaveTileSet.DefaultPalette(biome).crustLight;
         }
 
         private static Color32 RockColor(Biome biome)
@@ -157,6 +184,7 @@ namespace Drop
             playerDot.gameObject.SetActive(player != null);
             if (player != null)
             {
+                ShowRegion(stage.BiomeAt(player.transform.position.x));
                 // 点滅して見つけやすくする
                 float s = 7f + Mathf.PingPong(Time.unscaledTime * 8f, 3f);
                 playerDot.sizeDelta = new Vector2(s, s);

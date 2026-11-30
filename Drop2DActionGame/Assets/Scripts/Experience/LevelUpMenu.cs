@@ -271,14 +271,15 @@ namespace Drop
             var dim = UiKit.Picture(panel.transform, "Dim", Lighting.WhitePixel, new Color(0.02f, 0f, 0.03f, 0.72f), false);
             UiKit.Stretch(dim.rectTransform);
 
+            var center = new Vector2(0.5f, 0.5f);
             title = UiKit.Heading(panel.transform, "Level", UiKit.TitleSize + 21, UiKit.Accent, TextAnchor.MiddleCenter);
-            UiKit.Place(title.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -200f), new Vector2(1400f, 120f), new Vector2(0.5f, 0.5f));
+            UiKit.Place(title.rectTransform, center, new Vector2(0f, 384f), new Vector2(1400f, 120f));
             var rule = UiKit.Ornament(panel.transform, "Rule", 900f);
-            UiKit.Place(rule, new Vector2(0.5f, 1f), new Vector2(0f, -258f), rule.sizeDelta, new Vector2(0.5f, 0.5f));
+            UiKit.Place(rule, center, new Vector2(0f, 314f), rule.sizeDelta);
             subtitle = UiKit.Label(panel.transform, "", UiKit.Body, UiKit.TextColor, TextAnchor.MiddleCenter);
-            UiKit.Place(subtitle.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -296f), new Vector2(1400f, 50f), new Vector2(0.5f, 0.5f));
+            UiKit.Place(subtitle.rectTransform, center, new Vector2(0f, 260f), new Vector2(1400f, 50f));
             var hint = UiKit.Label(panel.transform, "A / D  Choose      Enter  Confirm      or use the mouse", UiKit.Small, UiKit.SubText, TextAnchor.MiddleCenter);
-            UiKit.Place(hint.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, 110f), new Vector2(1400f, 40f), new Vector2(0.5f, 0.5f));
+            UiKit.Place(hint.rectTransform, center, new Vector2(0f, -412f), new Vector2(1400f, 40f));
 
             int count = Mathf.Min(choiceCount, upgrades.Length);
             const float width = 400f, gap = 60f;
@@ -289,7 +290,7 @@ namespace Drop
                 UiKit.Place(frame.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(left + i * (width + gap), -70f), new Vector2(width, 520f), new Vector2(0.5f, 0.5f));
                 frame.raycastTarget = true;
                 var icon = UiKit.Picture(frame.transform, "Icon", null, Color.white);
-                UiKit.Place(icon.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -150f), new Vector2(150f, 150f), new Vector2(0.5f, 0.5f));
+                UiKit.Place(icon.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -150f), new Vector2(144f, 144f), new Vector2(0.5f, 0.5f));
                 var name = UiKit.Label(frame.transform, "", UiKit.Body, UiKit.TextColor, TextAnchor.MiddleCenter);
                 UiKit.Place(name.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -290f), new Vector2(width, 60f), new Vector2(0.5f, 0.5f));
                 var value = UiKit.Heading(frame.transform, "", UiKit.HeadingSize, UiKit.GoodColor, TextAnchor.MiddleCenter);

@@ -247,13 +247,52 @@ GameObject:
   - component: {fileID: 888620417}
   - component: {fileID: 888620415}
   - component: {fileID: 888620416}
-  m_Layer: 0
+  - component: {fileID: 888620418}
+  m_Layer: 8
   m_Name: Ground
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!19719996 &888620418
+TilemapCollider2D:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 888620414}
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Density: 1
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_ForceSendLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_ForceReceiveLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_ContactCaptureLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_CallbackLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_IsTrigger: 0
+  m_UsedByEffector: 0
+  m_CompositeOperation: 0
+  m_CompositeOrder: 0
+  m_Offset: {x: 0, y: 0}
+  m_MaximumTileChangeCount: 1000
+  m_ExtrusionFactor: 0
+  m_UseDelaunayMesh: 0
 --- !u!1839735485 &888620415
 Tilemap:
   m_ObjectHideFlags: 0
@@ -500,6 +539,28 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Drop.TitleScreen
   gameScene: SandBox_konjac_survival
   stage: {fileID: 1964099768}
+  targetPrefab: {fileID: 2456327934460931045, guid: 4885e1491f29d5b46a875d780ef3e322, type: 3}
+  enemies:
+  - id: Patroller
+    prefab: {fileID: 3946633542285451792, guid: 088a75aff3c8beac8373172061cbf06a, type: 3}
+    skin: {fileID: 21300000, guid: 2a54830dd42fffd49b706c0571f43eb4, type: 3}
+    visualScale: 1
+    spawnHeight: 0
+  - id: Shooter
+    prefab: {fileID: 3946633542285451792, guid: 948c0aac6134b7069ee02817daf73568, type: 3}
+    skin: {fileID: 21300000, guid: e7177d66327fef549bef3f37b8d452da, type: 3}
+    visualScale: 1
+    spawnHeight: 0
+  - id: Charger
+    prefab: {fileID: 3946633542285451792, guid: 31965d5b847d6ae4da114d06fadd3185, type: 3}
+    skin: {fileID: 21300000, guid: fed2a25f3b17d044c8b0200f618dd062, type: 3}
+    visualScale: 1
+    spawnHeight: 0
+  - id: Spiker
+    prefab: {fileID: 3946633542285451792, guid: bd34b5a1900d3cda2a7c24407a00711e, type: 3}
+    skin: {fileID: 21300000, guid: 580df67e7fa134047a54b3a21a7f5e47, type: 3}
+    visualScale: 1
+    spawnHeight: 0
   panRange: 40
   panPeriod: 80
   version: v0.9 prototype

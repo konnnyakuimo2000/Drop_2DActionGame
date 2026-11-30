@@ -15,9 +15,12 @@ namespace Drop
         [SerializeField] private float panPeriod = 80f;
         [SerializeField] private string version = "v0.9 prototype";
 
+        [SerializeField] private GameObject targetPrefab;
+        [SerializeField] private EnemySpawner.EnemyType[] enemies;
+        private Rigidbody2D targetBody;
+
         private RectTransform canvas;
-        private RectTransform menu;
-        private RectTransform logoRect;
+        private RectTransform titlePage;
         private RectTransform subRoot;
         private Selectable first;
         private Selectable lastSelected;
@@ -40,32 +43,37 @@ namespace Drop
         private void Build()
         {
             canvas = UiKit.CreateCanvas("TitleScreen", 10);
-            var shade = UiKit.Picture(canvas, "Shade", UiKit.Vignette, new Color(0.02f, 0f, 0.03f, 0.9f), false);
+            titlePage = UiKit.Rect(canvas, "TitlePage");
+            UiKit.Stretch(titlePage);
+            var shade = UiKit.Picture(titlePage, "SurveyShade", Resources.Load<Sprite>("UI/SurveyShade"), Color.white, false);
             UiKit.Stretch(shade.rectTransform);
 
-            // 題字。ゆっくり上下に漂わせる
-            logoRect = UiKit.Rect(canvas, "Logo");
-            UiKit.Place(logoRect, new Vector2(0.5f, 1f), new Vector2(0f, -230f), new Vector2(1200f, 240f), new Vector2(0.5f, 0.5f));
-            var logo = UiKit.Heading(logoRect, "Drop", 252, UiKit.Accent, TextAnchor.MiddleCenter);
-            UiKit.Stretch(logo.rectTransform);
-            var rule = UiKit.Ornament(canvas, "Rule", 820f);
-            UiKit.Place(rule, new Vector2(0.5f, 1f), new Vector2(0f, -378f), rule.sizeDelta, new Vector2(0.5f, 0.5f));
-            var sub = UiKit.Heading(canvas, "The Wandless Descent", UiKit.HeadingSize, UiKit.TextColor, TextAnchor.MiddleCenter);
-            UiKit.Place(sub.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -440f), new Vector2(1400f, 80f), new Vector2(0.5f, 0.5f));
-            var tag = UiKit.Label(canvas, "In a realm ruled by sorcery, one wanderer goes down with nothing but a drop kick.", UiKit.Body, UiKit.SubText, TextAnchor.MiddleCenter);
-            UiKit.Place(tag.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -510f), new Vector2(1600f, 50f), new Vector2(0.5f, 0.5f));
+            // 洞窟の眺めを右に残す
+            var front = UiKit.Rect(titlePage, "Frontispiece");
+            UiKit.Place(front, new Vector2(0.24f, 0.5f), Vector2.zero, new Vector2(620f, 860f), Vector2.one * 0.5f);
+            var top = new Vector2(0.5f, 1f);
+            var compass = UiKit.Picture(front, "DescentCompass", Resources.Load<Sprite>("UI/SurveyCompass"), Color.white);
+            UiKit.Place(compass.rectTransform, top, Vector2.zero, new Vector2(162f, 162f));
+            var logo = UiKit.Heading(front, "Drop", 189, UiKit.TextColor, TextAnchor.MiddleCenter);
+            UiKit.Place(logo.rectTransform, top, new Vector2(0f, -132f), new Vector2(620f, 210f));
+            var sub = UiKit.Heading(front, "The Wandless Descent", 42, UiKit.Accent, TextAnchor.MiddleCenter);
+            UiKit.Place(sub.rectTransform, top, new Vector2(0f, -337f), new Vector2(620f, 60f));
+            var rule = UiKit.Ornament(front, "Rule", 366f);
+            UiKit.Place(rule, top, new Vector2(0f, -402f), rule.sizeDelta);
 
-            menu = UiKit.Column(canvas, "Menu", 14f);
-            UiKit.Place(menu, new Vector2(0.5f, 0f), new Vector2(0f, 450f), new Vector2(500f, 380f), new Vector2(0.5f, 1f));
-            var start = UiKit.Button(menu, "Begin the Descent", new Vector2(480f, 78f), StartGame);
-            var how = UiKit.Button(menu, "How to Play", new Vector2(480f, 78f), () => OpenSub(false));
-            var settings = UiKit.Button(menu, "Settings", new Vector2(480f, 78f), () => OpenSub(true));
-            var quit = UiKit.Button(menu, "Quit", new Vector2(480f, 78f), Quit);
+            var menu = UiKit.Column(front, "Menu", 12f);
+            UiKit.Place(menu, top, new Vector2(0f, -464f), new Vector2(440f, 364f));
+            var start = UiKit.Button(menu, "Begin the Descent", new Vector2(432f, 82f), StartGame);
+            var how = UiKit.Button(menu, "How to Play", new Vector2(384f, 64f), () => OpenSub(false));
+            var settings = UiKit.Button(menu, "Settings", new Vector2(384f, 64f), () => OpenSub(true));
+            var quit = UiKit.Button(menu, "Quit", new Vector2(384f, 64f), Quit);
             UiKit.LinkVertical(start, how, settings, quit);
             first = start;
 
-            var footer = UiKit.Label(canvas, $"{version}      W / S  Choose      Enter  Confirm      or use the mouse", UiKit.Small, UiKit.SubText, TextAnchor.LowerCenter);
-            UiKit.Place(footer.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, 24f), new Vector2(1400f, 40f), new Vector2(0.5f, 0f));
+            var footer = UiKit.Label(front, "W / S   Choose     Enter   Confirm", UiKit.Small, UiKit.SubText, TextAnchor.MiddleCenter);
+            UiKit.Place(footer.rectTransform, top, new Vector2(0f, -813f), new Vector2(580f, 40f));
+            var build = UiKit.Label(titlePage, version, UiKit.Small, UiKit.SubText, TextAnchor.MiddleRight);
+            UiKit.Place(build.rectTransform, Vector2.right, new Vector2(-32f, 16f), new Vector2(360f, 44f));
             UiKit.Select(first);
         }
 
@@ -77,13 +85,38 @@ namespace Drop
                 float t = (Time.unscaledTime - openedAt) * Mathf.PI * 2f / panPeriod;
                 float x = Mathf.Sin(t) * panRange;
                 float y = stage != null && stage.IsGenerated ? stage.StandingPoint(x, 0f).y + 3f : startY;
+                if (stage != null && stage.IsGenerated)
+                {
+                    var targetPosition = stage.StandingPoint(x + 4f, 0.75f);
+                    if (targetBody == null) PopulateCave(targetPosition);
+                    if (targetBody != null) targetBody.position = targetPosition;
+                }
                 var p = cam.transform.position;
                 cam.transform.position = new Vector3(x, Mathf.Lerp(p.y, y, Time.unscaledDeltaTime * 0.8f), p.z);
             }
-            if (logoRect != null)
-                logoRect.anchoredPosition = new Vector2(0f, -230f + Mathf.Sin(Time.unscaledTime * 1.6f) * 6f);
-
             if (cancel != null && cancel.WasPressedThisFrame() && subRoot != null) CloseSub();
+        }
+
+        private void PopulateCave(Vector3 targetPosition)
+        {
+            if (targetPrefab == null || enemies == null || enemies.Length == 0) return;
+            var target = Instantiate(targetPrefab, targetPosition, Quaternion.identity, transform);
+            target.GetComponent<PlayerController>().enabled = false;
+            foreach (var renderer in target.GetComponentsInChildren<Renderer>()) renderer.enabled = false;
+            foreach (var collider in target.GetComponentsInChildren<Collider2D>()) collider.enabled = false;
+            targetBody = target.GetComponent<Rigidbody2D>();
+            targetBody.bodyType = RigidbodyType2D.Kinematic;
+            target.GetComponent<Stats>().SetInvincible(float.PositiveInfinity);
+
+            var spawner = gameObject.AddComponent<EnemySpawner>();
+            int radius = Mathf.CeilToInt(Mathf.Abs(panRange) / 5f) + 1;
+            for (int i = -radius; i <= radius; i++)
+            {
+                var type = enemies[(i + radius) % enemies.Length];
+                float x = i * 5f;
+                spawner.Spawn(type, stage.StandingPoint(x, 0.6f), x < 0f ? -1 : 1);
+            }
+            spawner.enabled = false;
         }
 
         private void StartGame()
@@ -97,7 +130,7 @@ namespace Drop
             if (subRoot != null) return;
             lastSelected = UnityEngine.EventSystems.EventSystem.current != null && UnityEngine.EventSystems.EventSystem.current.currentSelectedGameObject != null
                 ? UnityEngine.EventSystems.EventSystem.current.currentSelectedGameObject.GetComponent<Selectable>() : first;
-            menu.gameObject.SetActive(false);
+            titlePage.gameObject.SetActive(false);
             var sel = settings ? MenuScreens.Settings(canvas, CloseSub, out subRoot) : MenuScreens.HowToPlay(canvas, CloseSub, out subRoot);
             UiKit.Select(sel);
         }
@@ -107,7 +140,7 @@ namespace Drop
             if (subRoot == null) return;
             Destroy(subRoot.gameObject);
             subRoot = null;
-            menu.gameObject.SetActive(true);
+            titlePage.gameObject.SetActive(true);
             GameAudio.Play(Sfx.UiBack);
             UiKit.Select(lastSelected != null ? lastSelected : first);
         }
