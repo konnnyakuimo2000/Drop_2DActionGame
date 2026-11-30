@@ -142,7 +142,7 @@ namespace Drop
         private void Bullet(Vector2 dir, float speed, float size = 0.4f)
         {
             Enemy_Hazard.Spawn(transform.position, new Vector2(size, size), new Color(1f, 0.4f, 0.1f),
-                stats.Attack, dir.normalized * speed, 4f, 0f, true);
+                stats.Attack, dir.normalized * speed, 4f, 0f, true, Enemy_Fx.Shape.Orb);
         }
 
         // ---- 技 ----
