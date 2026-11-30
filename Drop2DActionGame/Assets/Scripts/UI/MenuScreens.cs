@@ -5,7 +5,7 @@ using UnityEngine.UI;
 
 namespace Drop
 {
-    // タイトルとポーズで共通の画面(設定・遊び方)と、結果の画面。文は英語
+    // タイトルとポーズで共通の画面(設定・遊び方)と、結果の画面。
     public static class MenuScreens
     {
         // 画面全体を暗くする板と、中央の枠。見出しは見出しの書体で、下に飾り線。戻り値は枠
@@ -28,22 +28,30 @@ namespace Drop
 
         public static Selectable Settings(RectTransform canvas, Action onBack, out RectTransform root)
         {
-            var frame = Window(canvas, "Settings", "Settings", new Vector2(900f, 740f), out root);
+            var frame = Window(canvas, "Settings", "Settings", new Vector2(900f, 820f), out root);
             var column = UiKit.Column(frame, "Items", 18f);
-            UiKit.Place(column, new Vector2(0.5f, 1f), new Vector2(0f, -156f), new Vector2(780f, 540f));
+            UiKit.Place(column, new Vector2(0.5f, 1f), new Vector2(0f, -156f), new Vector2(780f, 600f));
+            var language = UiKit.Button(column, "Language: English", new Vector2(760f, 78f),
+                () => GameSettings.Japanese = !GameSettings.Japanese);
             var music = UiKit.Slider(column, "Music", GameSettings.MusicVolume, v => GameSettings.MusicVolume = v);
             var sfx = UiKit.Slider(column, "Sounds", GameSettings.SfxVolume, v => GameSettings.SfxVolume = v);
             var shake = UiKit.Toggle(column, "Screen Shake", GameSettings.ScreenShake, v => GameSettings.ScreenShake = v);
             var full = UiKit.Toggle(column, "Fullscreen", GameSettings.Fullscreen, v => GameSettings.Fullscreen = v);
             var back = UiKit.Button(column, "Back", new Vector2(360f, 80f), onBack);
-            UiKit.LinkVertical(music, sfx, shake, full, back);
-            return music;
+            UiKit.LinkVertical(language, music, sfx, shake, full, back);
+            return language;
         }
 
         public static Selectable HowToPlay(RectTransform canvas, Action onBack, out RectTransform root)
         {
             var frame = Window(canvas, "HowToPlay", "The Wanderer's Creed", new Vector2(1400f, 900f), out root);
             var body = UiKit.Label(frame, HowToPlayText, UiKit.Body, UiKit.TextColor, TextAnchor.UpperLeft);
+            body.SetWords(HowToPlayText,
+                "<color=" + Gold + ">魔法の洞窟へ</color>\n" +
+                "誰もが魔法を使う世界で、ひとりの旅人が杖を持たずに洞窟へ潜る。頼れるのは鉄靴のドロップキック。砂時計が尽きるまで生き延びるか、洞窟の両端を支配する二人の大魔導士を倒そう。\n\n" +
+                "<color=" + Gold + ">操作</color>\nA / D　移動　　　Space　ジャンプ　　　Esc　一時停止\n" +
+                "空中でSpaceを押すとドロップキック。急降下中は無敵になり、敵を蹴ると再び跳べる。地面を蹴れば岩を砕ける。\n\n" +
+                "<color=" + Gold + ">探索の心得</color>\n魂のかけらを集め、レベルが上がったら強化をひとつ選ぼう。靴や帯、お守りの光はレア度を示す。時間がたつほど洞窟は危険になる。");
             body.horizontalOverflow = HorizontalWrapMode.Wrap;
             body.verticalOverflow = VerticalWrapMode.Truncate;
             body.resizeTextForBestFit = true;
@@ -118,6 +126,7 @@ namespace Drop
                 UiKit.Place(value.rectTransform, new Vector2(0f, 1f), new Vector2(680f, y), new Vector2(240f, 60f), new Vector2(1f, 0.5f));
             }
             var seed = UiKit.Label(frame, $"Seed {d.Seed}", UiKit.Small, UiKit.SubText, TextAnchor.LowerCenter);
+            seed.SetWords($"Seed {d.Seed}", $"シード {d.Seed}");
             UiKit.Place(seed.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, 26f), new Vector2(600f, 40f), new Vector2(0.5f, 0f));
 
             var retry = UiKit.Button(frame, "Rise Again", new Vector2(360f, 84f), onRetry);

@@ -7,7 +7,7 @@ using UnityEngine.UI;
 namespace Drop
 {
     // 実行時に UI を組み立てるための部品と、画面全体で使う色
-    // 見た目はゴシック調: 黒紫のパネル、くすんだ金の二重の縁と角の鋲、血の赤、骨色の文字。文は英語
+    // 見た目はゴシック調: 黒紫のパネル、くすんだ金の二重の縁と角の鋲、血の赤、骨色の文字。
     // 枠と画面の縁の暗がりの絵は Art/UI/Resources/UI にある(枠は 16×16 を 9 分割で伸ばす。縁は 5 ドット、100 ピクセルで 1 単位)
     // 書体は 2 つ。見出しは Jacquard 12(1 em が 21 ドット)、本文は Jacquarda Bastarda 9(13 ドット)
     // にじまないよう、文字の大きさはそれぞれ 21 と 13 の倍数、画面の拡大率は 0.25 刻みにそろえる
@@ -183,10 +183,10 @@ namespace Drop
         }
 
         // 本文の書体の文字。display を true にすると見出しの書体(大きさは 21 の倍数)
-        public static Text Label(Transform parent, string value, int size, Color color, TextAnchor anchor, bool outline = true, bool display = false, bool bloodShadow = true)
+        public static LocalizedLabel Label(Transform parent, string value, int size, Color color, TextAnchor anchor, bool outline = true, bool display = false, bool bloodShadow = true)
         {
-            var text = Rect(parent, "Label").gameObject.AddComponent<Text>();
-            text.font = display ? DisplayFont : BodyFont;
+            var text = Rect(parent, "Label").gameObject.AddComponent<LocalizedLabel>();
+            text.SetTypeface(display ? DisplayFont : BodyFont);
             text.fontSize = display ? DisplaySize(size) : FontSize(size);
             text.color = color;
             text.alignment = anchor;
@@ -212,13 +212,13 @@ namespace Drop
         }
 
         // 見出しの書体の文字
-        public static Text Heading(Transform parent, string value, int size, Color color, TextAnchor anchor) => Label(parent, value, size, color, anchor, true, true);
+        public static LocalizedLabel Heading(Transform parent, string value, int size, Color color, TextAnchor anchor) => Label(parent, value, size, color, anchor, true, true);
 
         // 数字の多い文字(HP、レベル、数、距離)。本文の書体は数字が小文字の高さで読みにくいので、見出しの書体の小さい大きさで書く
         public const int NumberSize = 42;
 
         // 小さい文字には暗い青緑の影を落とさない(にじんで見えるため)
-        public static Text Number(Transform parent, string value, Color color, TextAnchor anchor) => Label(parent, value, NumberSize, color, anchor, true, true, false);
+        public static LocalizedLabel Number(Transform parent, string value, Color color, TextAnchor anchor) => Label(parent, value, NumberSize, color, anchor, true, true, false);
 
         // 横の飾り線: 左右の金の線と、真ん中の菱形
         public static RectTransform Ornament(Transform parent, string name, float width)
@@ -269,6 +269,22 @@ namespace Drop
             shade.rectTransform.anchorMax = new Vector2(1f, 0.25f);
             shade.rectTransform.offsetMin = shade.rectTransform.offsetMax = Vector2.zero;
             return r;
+        }
+
+        public static RectTransform TitleLogo(Transform parent)
+        {
+            var mark = Rect(parent, "TitleLogo");
+            mark.sizeDelta = new Vector2(620f, 420f);
+            var top = new Vector2(0.5f, 1f);
+            var compass = Picture(mark, "DescentCompass", Resources.Load<Sprite>("UI/SurveyCompass"), Color.white);
+            Place(compass.rectTransform, top, Vector2.zero, new Vector2(162f, 162f));
+            var logo = Heading(mark, "Drop", 189, TextColor, TextAnchor.MiddleCenter);
+            Place(logo.rectTransform, top, new Vector2(0f, -132f), new Vector2(620f, 210f));
+            var sub = Heading(mark, "The Wandless Descent", 42, Accent, TextAnchor.MiddleCenter);
+            Place(sub.rectTransform, top, new Vector2(0f, -337f), new Vector2(620f, 60f));
+            var rule = Ornament(mark, "Rule", 366f);
+            Place(rule, top, new Vector2(0f, -402f), rule.sizeDelta);
+            return mark;
         }
 
         public static Button Button(Transform parent, string label, Vector2 size, Action onClick, int fontSize = Body)

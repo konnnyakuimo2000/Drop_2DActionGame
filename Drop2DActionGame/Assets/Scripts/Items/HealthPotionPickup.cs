@@ -11,7 +11,8 @@ public class HealthPotionPickup : MonoBehaviour
         if (!PlayerController.TryGetFromCollider(other, out var player)) return;
         float amount = healAmount * ItemRarityTable.MultiplierOf(this);
         player.Stats.Heal(amount);
-        ItemPickupNotifier.Notify(this, ItemPickupNotifier.HealText(amount));
+        ItemPickupNotifier.Notify(this, ItemPickupNotifier.HealText(amount),
+            ItemPickupNotifier.HealText(amount, true));
         Destroy(gameObject);
     }
 }
