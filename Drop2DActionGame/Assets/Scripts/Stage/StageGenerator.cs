@@ -724,6 +724,23 @@ namespace Drop
 
         private void AddSpot(int dir, Vector3 spot) => (dir > 0 ? spotsRight : spotsLeft).Add(spot);
 
+        // 置くアイテムを選ぶ。出やすさは、敵が落とすときと同じ(難易度の設定の drops.itemWeights。表にないものは 1)
+        private GameObject PickItem()
+        {
+            float total = 0f;
+            foreach (var p in itemPrefabs)
+                if (p != null) total += Mathf.Max(0f, DifficultyConfig.Current.ItemWeightOf(p.name));
+            if (total <= 0f) return itemPrefabs[rng.Next(itemPrefabs.Length)];
+            double pick = rng.NextDouble() * total;
+            foreach (var p in itemPrefabs)
+            {
+                if (p == null) continue;
+                pick -= Mathf.Max(0f, DifficultyConfig.Current.ItemWeightOf(p.name));
+                if (pick < 0.0) return p;
+            }
+            return itemPrefabs[itemPrefabs.Length - 1];
+        }
+
         private void PlaceItems()
         {
             if (itemPrefabs.Length == 0) return;
@@ -739,7 +756,7 @@ namespace Drop
                 for (int i = 0; i < itemsPerSide && spots.Count > 0; i++)
                 {
                     int k = rng.Next(spots.Count);
-                    var prefab = itemPrefabs[rng.Next(itemPrefabs.Length)];
+                    var prefab = PickItem();
                     if (prefab != null) Instantiate(prefab, spots[k], Quaternion.identity, itemsParent);
                     spots.RemoveAt(k);
                 }

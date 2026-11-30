@@ -182,7 +182,7 @@ MonoBehaviour:
     kind: 0
     value: 1
     duration: 0
-  heal: 1
+  heal: 0.5
   invincibleSeconds: 0
 --- !u!1 &6975492766113319298
 GameObject:

@@ -45,8 +45,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Drop.RegenEffect
   maxLevel: 5
-  amount: 1
-  interval: 8
+  amount: 0.5
+  interval: 10
+  intervalPerLevel: 0.5
+  minInterval: 3
 --- !u!1 &3488462871650611528
 GameObject:
   m_ObjectHideFlags: 0
