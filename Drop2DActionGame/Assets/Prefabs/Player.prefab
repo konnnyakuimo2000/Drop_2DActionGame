@@ -217,7 +217,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Drop.Stats
   team: 0
-  maxHP: 5
+  maxHP: 10
   attack: 2
   defense: 0
   moveSpeed: 7
