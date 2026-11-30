@@ -42,8 +42,8 @@ namespace Drop
         {
             new Upgrade { label = "Max HP", stat = StatType.MaxHP, kind = ModifierKind.Add, min = 1f, max = 2f, step = 1f, healByValue = true },
             new Upgrade { label = "Attack", stat = StatType.Attack, kind = ModifierKind.Add, min = 0.3f, max = 0.8f, step = 0.1f },
-            new Upgrade { label = "Move Speed", stat = StatType.MoveSpeed, kind = ModifierKind.Multiply, min = 1.05f, max = 1.15f, step = 0.01f },
-            new Upgrade { label = "Jump Power", stat = StatType.JumpPower, kind = ModifierKind.Multiply, min = 1.04f, max = 1.12f, step = 0.01f },
+            new Upgrade { label = "Move Speed", stat = StatType.MoveSpeed, kind = ModifierKind.Multiply, min = 1.03f, max = 1.08f, step = 0.01f },
+            new Upgrade { label = "Jump Power", stat = StatType.JumpPower, kind = ModifierKind.Multiply, min = 1.02f, max = 1.06f, step = 0.01f },
             new Upgrade { label = "Kick Speed", stat = StatType.DropKickSpeed, kind = ModifierKind.Multiply, min = 1.05f, max = 1.15f, step = 0.01f },
             new Upgrade { label = "Luck", stat = StatType.Luck, kind = ModifierKind.Add, min = 0.1f, max = 0.4f, step = 0.05f },
             new Upgrade { label = "Drop Rate", stat = StatType.DropRate, kind = ModifierKind.Add, min = 0.1f, max = 0.3f, step = 0.05f },

@@ -444,7 +444,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Drop.JumpPadLauncher
   padPrefab: {fileID: 3178848324642328881, guid: f87e10418e7eb4385aaa08cdf3ca9be7, type: 3}
-  cooldown: 2.5
-  maxPads: 3
-  padLifetime: 20
+  cooldown: 2
+  maxPads: 4
+  padLifetime: 30
   placeDistance: 1.6

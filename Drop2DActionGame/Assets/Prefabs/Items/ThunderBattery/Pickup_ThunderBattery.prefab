@@ -45,9 +45,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Drop.LightningEffect
   maxLevel: 5
-  interval: 3
+  interval: 3.6
   range: 6
-  damageRate: 1
+  damageRate: 0.85
   knockback: {x: 0, y: 4}
   boltMaterial: {fileID: 2100000, guid: 9dfc825aed78fcd4ba02077103263b40, type: 2}
   boltColor: {r: 1, g: 0.92, b: 0.35, a: 1}
