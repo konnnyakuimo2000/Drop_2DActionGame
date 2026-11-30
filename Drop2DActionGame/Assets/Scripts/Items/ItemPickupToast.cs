@@ -13,36 +13,25 @@ namespace Drop
             public RectTransform Rect;
             public CanvasGroup Group;
             public float Age;
+            public float Height;
         }
 
-        [SerializeField] private float showSeconds = 3f;
+        [SerializeField] private float showSeconds = 3.2f;
         [SerializeField] private float fadeSeconds = 0.5f;
         [SerializeField, Min(1)] private int maxEntries = 5;
-        [SerializeField] private Vector2 entrySize = new Vector2(460f, 100f);
+        [SerializeField] private Vector2 entrySize = new Vector2(560f, 136f);
         // 画面の右下からの位置。下のボスの HP バーと重ならないように上げておく
-        [SerializeField] private Vector2 margin = new Vector2(24f, 140f);
-        [SerializeField] private float spacing = 8f;
+        [SerializeField] private Vector2 margin = new Vector2(24f, 150f);
+        [SerializeField] private float spacing = 10f;
 
         private readonly List<Entry> entries = new List<Entry>();
         private RectTransform root;
-        private Font font;
 
         private void OnEnable() => ItemPickupNotifier.OnPicked += Show;
 
         private void OnDisable() => ItemPickupNotifier.OnPicked -= Show;
 
-        private void Awake()
-        {
-            font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            var canvasGo = new GameObject("ItemPickupToast", typeof(Canvas), typeof(CanvasScaler));
-            var canvas = canvasGo.GetComponent<Canvas>();
-            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            canvas.sortingOrder = 5;
-            var scaler = canvasGo.GetComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1920f, 1080f);
-            root = (RectTransform)canvasGo.transform;
-        }
+        private void Awake() => root = UiKit.CreateCanvas("ItemPickupToast", 5);
 
         private void OnDestroy()
         {
@@ -57,6 +46,11 @@ namespace Drop
                 e.Age += Time.unscaledDeltaTime;
                 float left = showSeconds + fadeSeconds - e.Age;
                 e.Group.alpha = Mathf.Clamp01(left / fadeSeconds);
+                // 右からすべり込む
+                float slide = Mathf.Clamp01(e.Age / 0.18f);
+                var pos = e.Rect.anchoredPosition;
+                pos.x = -margin.x + (1f - slide * (2f - slide)) * 160f;
+                e.Rect.anchoredPosition = pos;
                 if (left > 0f) continue;
                 Destroy(e.Rect.gameObject);
                 entries.RemoveAt(i);
@@ -68,47 +62,39 @@ namespace Drop
         {
             var color = ItemRarityColors.Get(info.Rarity);
 
-            var panel = CreateRect(root, "Toast");
-            panel.anchorMin = panel.anchorMax = new Vector2(1f, 0f);
-            panel.pivot = new Vector2(1f, 0f);
-            panel.sizeDelta = entrySize;
-            panel.gameObject.AddComponent<Image>().color = new Color(0.05f, 0.05f, 0.08f, 0.8f);
+            var panel = UiKit.Panel(root, "Toast");
+            var rect = UiKit.Place(panel.rectTransform, new Vector2(1f, 0f), new Vector2(-margin.x + 160f, margin.y), entrySize, new Vector2(1f, 0f));
             var group = panel.gameObject.AddComponent<CanvasGroup>();
             group.blocksRaycasts = false;
 
             // 左端にレア度の色の帯
-            var band = CreateRect(panel, "Band");
-            band.anchorMin = Vector2.zero;
-            band.anchorMax = new Vector2(0f, 1f);
-            band.sizeDelta = new Vector2(8f, 0f);
-            band.pivot = new Vector2(0f, 0.5f);
-            band.gameObject.AddComponent<Image>().color = color;
+            var band = UiKit.Picture(panel.transform, "Band", Lighting.WhitePixel, color, false);
+            UiKit.Place(band.rectTransform, new Vector2(0f, 0.5f), new Vector2(10f, 0f), new Vector2(10f, entrySize.y - 24f), new Vector2(0f, 0.5f));
 
-            float iconSize = entrySize.y - 20f;
-            var icon = CreateRect(panel, "Icon");
-            icon.anchorMin = icon.anchorMax = new Vector2(0f, 0.5f);
-            icon.pivot = new Vector2(0f, 0.5f);
-            icon.anchoredPosition = new Vector2(18f, 0f);
-            icon.sizeDelta = new Vector2(iconSize, iconSize);
-            var iconImage = icon.gameObject.AddComponent<Image>();
-            iconImage.sprite = info.Icon;
-            iconImage.preserveAspect = true;
-            iconImage.enabled = info.Icon != null;
+            float iconSize = entrySize.y - 32f;
+            var iconBack = UiKit.Panel(panel.transform, "IconBack", UiKit.BarBackSprite);
+            UiKit.Place(iconBack.rectTransform, new Vector2(0f, 0.5f), new Vector2(30f, 0f), new Vector2(iconSize, iconSize), new Vector2(0f, 0.5f));
+            var icon = UiKit.Picture(iconBack.transform, "Icon", info.Icon, Color.white);
+            UiKit.Stretch(icon.rectTransform, 8f);
+            icon.enabled = info.Icon != null;
 
-            float textLeft = 18f + iconSize + 12f;
-            var title = CreateText(panel, $"{info.Name}  <size=20>{ItemPickupNotifier.RarityName(info.Rarity)}</size>", 30, color);
-            title.rectTransform.anchorMin = new Vector2(0f, 0.55f);
-            title.rectTransform.anchorMax = Vector2.one;
-            title.rectTransform.offsetMin = new Vector2(textLeft, 0f);
-            title.rectTransform.offsetMax = new Vector2(-10f, -6f);
+            float textLeft = 30f + iconSize + 16f;
+            var title = UiKit.Label(panel.transform, info.Name, UiKit.Body, color, TextAnchor.UpperLeft);
+            UiKit.Place(title.rectTransform, new Vector2(0f, 1f), new Vector2(textLeft, -10f), new Vector2(entrySize.x - textLeft - 14f, 44f), new Vector2(0f, 1f));
+            var rarity = UiKit.Label(panel.transform, ItemPickupNotifier.RarityName(info.Rarity), UiKit.Small, color, TextAnchor.UpperLeft);
+            UiKit.Place(rarity.rectTransform, new Vector2(0f, 1f), new Vector2(textLeft, -52f), new Vector2(entrySize.x - textLeft - 14f, 32f), new Vector2(0f, 1f));
 
-            var effect = CreateText(panel, info.Effect, 20, Color.white);
-            effect.rectTransform.anchorMin = Vector2.zero;
-            effect.rectTransform.anchorMax = new Vector2(1f, 0.55f);
-            effect.rectTransform.offsetMin = new Vector2(textLeft, 6f);
-            effect.rectTransform.offsetMax = new Vector2(-10f, 0f);
+            var effect = UiKit.Label(panel.transform, info.Effect, UiKit.Small, UiKit.TextColor, TextAnchor.UpperLeft);
+            effect.horizontalOverflow = HorizontalWrapMode.Wrap;
+            float effectWidth = entrySize.x - textLeft - 14f;
+            UiKit.Place(effect.rectTransform, new Vector2(0f, 1f), new Vector2(textLeft, -84f), new Vector2(effectWidth, 80f), new Vector2(0f, 1f));
+            float effectHeight = Mathf.Ceil(effect.preferredHeight);
+            effect.rectTransform.sizeDelta = new Vector2(effectWidth, effectHeight + 4f);
+            float height = Mathf.Max(entrySize.y, 84f + effectHeight + 16f);
+            rect.sizeDelta = new Vector2(entrySize.x, height);
+            band.rectTransform.sizeDelta = new Vector2(10f, height - 24f);
 
-            entries.Add(new Entry { Rect = panel, Group = group });
+            entries.Add(new Entry { Rect = rect, Group = group, Height = height });
             while (entries.Count > maxEntries)
             {
                 Destroy(entries[0].Rect.gameObject);
@@ -120,31 +106,14 @@ namespace Drop
         // 新しいものを一番下に、古いものほど上に積む
         private void Layout()
         {
-            for (int i = 0; i < entries.Count; i++)
+            float y = margin.y;
+            for (int i = entries.Count - 1; i >= 0; i--)
             {
-                int fromBottom = entries.Count - 1 - i;
-                entries[i].Rect.anchoredPosition = new Vector2(-margin.x, margin.y + fromBottom * (entrySize.y + spacing));
+                var pos = entries[i].Rect.anchoredPosition;
+                pos.y = y;
+                entries[i].Rect.anchoredPosition = pos;
+                y += entries[i].Height + spacing;
             }
-        }
-
-        private static RectTransform CreateRect(Transform parent, string name)
-        {
-            var go = new GameObject(name, typeof(RectTransform));
-            go.transform.SetParent(parent, false);
-            return (RectTransform)go.transform;
-        }
-
-        private Text CreateText(Transform parent, string value, int size, Color color)
-        {
-            var text = CreateRect(parent, "Text").gameObject.AddComponent<Text>();
-            text.font = font;
-            text.fontSize = size;
-            text.color = color;
-            text.alignment = TextAnchor.MiddleLeft;
-            text.horizontalOverflow = HorizontalWrapMode.Wrap;
-            text.verticalOverflow = VerticalWrapMode.Overflow;
-            text.text = value;
-            return text;
         }
     }
 }

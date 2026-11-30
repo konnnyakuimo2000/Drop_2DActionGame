@@ -8,5 +8,11 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/Main/Main.unity
     guid: abe5c76202157bb4fa11147fe425b672
+  - enabled: 1
+    path: Assets/Scenes/Sandbox/SandBox_konjac_survival.unity
+    guid: 89f821052f0e23a4cac0ae7d81d1dbff
+  - enabled: 1
+    path: Assets/Scenes/Sandbox/SandBox_konjac_title.unity
+    guid: b45dd9ac479844e459ca4232d98179ae
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 2bcd2660ca9b64942af0de543d8d7100, type: 3}

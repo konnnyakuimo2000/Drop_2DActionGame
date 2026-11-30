@@ -6,9 +6,9 @@ using UnityEngine.UI;
 
 namespace Drop
 {
-    // レベルが上がるとゲームを止め、ステータスアップを3つから1つ選ばせる
+    // レベルが上がるとゲームを止め、ステータスアップを3枚のカードから1枚選ばせる
     // 上がり幅は選択肢が出るたびに min〜max から step 刻みでランダムに決める
-    // ←/→(UI/Navigate)で選び、Enter(UI/Submit)で決定。画面は実行時に作る
+    // ←/→(UI/Navigate)で選んで Enter(UI/Submit)、またはマウスでカードを押して決める。画面は実行時に作る
     // 一度に複数レベル上がったときは、上がった回数だけ続けて選ぶ
     public class LevelUpMenu : MonoBehaviour
     {
@@ -27,36 +27,48 @@ namespace Drop
             public bool healByValue;
         }
 
+        private class Card
+        {
+            public RectTransform Rect;
+            public Image Frame;
+            public Image Icon;
+            public Text Name;
+            public Text Value;
+            public Text Current;
+        }
+
         [SerializeField, Min(1)] private int choiceCount = 3;
         [SerializeField] private Upgrade[] upgrades =
         {
-            new Upgrade { label = "最大HP", stat = StatType.MaxHP, kind = ModifierKind.Add, min = 1f, max = 2f, step = 1f, healByValue = true },
-            new Upgrade { label = "攻撃力", stat = StatType.Attack, kind = ModifierKind.Add, min = 0.3f, max = 0.8f, step = 0.1f },
-            new Upgrade { label = "移動速度", stat = StatType.MoveSpeed, kind = ModifierKind.Multiply, min = 1.05f, max = 1.15f, step = 0.01f },
-            new Upgrade { label = "ジャンプ力", stat = StatType.JumpPower, kind = ModifierKind.Multiply, min = 1.04f, max = 1.12f, step = 0.01f },
-            new Upgrade { label = "キック速度", stat = StatType.DropKickSpeed, kind = ModifierKind.Multiply, min = 1.05f, max = 1.15f, step = 0.01f },
-            new Upgrade { label = "運", stat = StatType.Luck, kind = ModifierKind.Add, min = 0.1f, max = 0.4f, step = 0.05f },
-            new Upgrade { label = "ドロップ率", stat = StatType.DropRate, kind = ModifierKind.Add, min = 0.1f, max = 0.3f, step = 0.05f },
-            new Upgrade { label = "吸い寄せ範囲", stat = StatType.PickupRange, kind = ModifierKind.Add, min = 0.5f, max = 1f, step = 0.25f },
+            new Upgrade { label = "Max HP", stat = StatType.MaxHP, kind = ModifierKind.Add, min = 1f, max = 2f, step = 1f, healByValue = true },
+            new Upgrade { label = "Attack", stat = StatType.Attack, kind = ModifierKind.Add, min = 0.3f, max = 0.8f, step = 0.1f },
+            new Upgrade { label = "Move Speed", stat = StatType.MoveSpeed, kind = ModifierKind.Multiply, min = 1.05f, max = 1.15f, step = 0.01f },
+            new Upgrade { label = "Jump Power", stat = StatType.JumpPower, kind = ModifierKind.Multiply, min = 1.04f, max = 1.12f, step = 0.01f },
+            new Upgrade { label = "Kick Speed", stat = StatType.DropKickSpeed, kind = ModifierKind.Multiply, min = 1.05f, max = 1.15f, step = 0.01f },
+            new Upgrade { label = "Luck", stat = StatType.Luck, kind = ModifierKind.Add, min = 0.1f, max = 0.4f, step = 0.05f },
+            new Upgrade { label = "Drop Rate", stat = StatType.DropRate, kind = ModifierKind.Add, min = 0.1f, max = 0.3f, step = 0.05f },
+            new Upgrade { label = "Pickup Range", stat = StatType.PickupRange, kind = ModifierKind.Add, min = 0.5f, max = 1f, step = 0.25f },
         };
-        [SerializeField] private Color selectedColor = new Color(1f, 0.85f, 0.3f, 1f);
-        [SerializeField] private Color normalColor = new Color(0.15f, 0.15f, 0.2f, 0.95f);
+        // 開いた直後の入力を受け付けない時間(押しっぱなしの誤選択を防ぐ)
+        [SerializeField] private float inputDelay = 0.35f;
 
         private readonly List<int> choices = new List<int>();
         // choices と同じ並びで、決まった上がり幅
         private readonly List<float> values = new List<float>();
-        private readonly List<Image> boxes = new List<Image>();
-        private readonly List<Text> texts = new List<Text>();
+        private readonly List<Card> cards = new List<Card>();
         private Stats stats;
         private PlayerExperience experience;
         private InputAction navigate;
         private InputAction submit;
+        private RectTransform canvas;
         private GameObject panel;
-        private Font font;
+        private Text title;
+        private Text subtitle;
         private int pending;
         private int selected;
         private bool navigateHeld;
         private float savedTimeScale = 1f;
+        private float openedAt;
 
         public bool IsOpen => panel != null && panel.activeSelf;
 
@@ -66,12 +78,11 @@ namespace Drop
             submit = InputSystem.actions.FindAction("UI/Submit");
         }
 
-        // Hud が Start で呼ぶ
+        // HUD が Start で呼ぶ。font は互換のために残している(UiKit の文字を使う)
         public void Bind(PlayerExperience exp, Stats playerStats, Font uiFont)
         {
             experience = exp;
             stats = playerStats;
-            font = uiFont;
             experience.OnLevelUp += HandleLevelUp;
         }
 
@@ -80,6 +91,7 @@ namespace Drop
             if (experience != null) experience.OnLevelUp -= HandleLevelUp;
             // 選択中にシーンが切り替わっても止まったままにしない
             if (IsOpen) Time.timeScale = savedTimeScale;
+            if (canvas != null) Destroy(canvas.gameObject);
         }
 
         private void HandleLevelUp(int level)
@@ -87,16 +99,18 @@ namespace Drop
             if (stats.IsDead || upgrades.Length == 0) return;
             pending++;
             if (!IsOpen) Open();
+            else RefreshTitle();
         }
 
         private void Open()
         {
             if (panel == null) BuildPanel();
             PickChoices();
-            selected = 0;
-            // 開いた瞬間に押していた方向キーで選択が動かないようにする
+            selected = 1 % Mathf.Max(1, choices.Count);
             navigateHeld = true;
             panel.SetActive(true);
+            openedAt = Time.unscaledTime;
+            RefreshTitle();
             Refresh();
             savedTimeScale = Time.timeScale;
             Time.timeScale = 0f;
@@ -105,37 +119,50 @@ namespace Drop
         private void Close()
         {
             panel.SetActive(false);
-            Time.timeScale = savedTimeScale;
+            Time.timeScale = savedTimeScale > 0f ? savedTimeScale : 1f;
         }
 
         private void Update()
         {
             if (!IsOpen) return;
+            AnimateCards();
+            if (Time.unscaledTime - openedAt < inputDelay) return;
 
             float x = navigate != null ? navigate.ReadValue<Vector2>().x : 0f;
             if (Mathf.Abs(x) < 0.5f) navigateHeld = false;
             else if (!navigateHeld)
             {
                 navigateHeld = true;
-                selected = (selected + (x > 0f ? 1 : -1) + choices.Count) % choices.Count;
-                Refresh();
+                Select((selected + (x > 0f ? 1 : -1) + choices.Count) % choices.Count);
             }
 
-            if (submit != null && submit.WasPressedThisFrame()) Choose();
+            if (submit != null && submit.WasPressedThisFrame()) Choose(selected);
         }
 
-        private void Choose()
+        private void Select(int index)
         {
-            var u = upgrades[choices[selected]];
-            float value = values[selected];
+            if (index == selected) return;
+            selected = index;
+            GameAudio.Play(Sfx.UiMove);
+            Refresh();
+        }
+
+        private void Choose(int index)
+        {
+            if (!IsOpen || Time.unscaledTime - openedAt < inputDelay || index < 0 || index >= choices.Count) return;
+            var u = upgrades[choices[index]];
+            float value = values[index];
             stats.AddModifier(u.stat, u.kind, value);
             if (u.healByValue) stats.Heal(u.kind == ModifierKind.Add ? value : 0f);
+            GameAudio.Play(Sfx.UiConfirm);
 
             pending--;
             if (pending > 0 && !stats.IsDead)
             {
                 PickChoices();
-                selected = 0;
+                selected = 1 % Mathf.Max(1, choices.Count);
+                openedAt = Time.unscaledTime;
+                RefreshTitle();
                 Refresh();
             }
             else
@@ -155,17 +182,71 @@ namespace Drop
                 int j = UnityEngine.Random.Range(0, i + 1);
                 (choices[i], choices[j]) = (choices[j], choices[i]);
             }
-            if (choices.Count > boxes.Count) choices.RemoveRange(boxes.Count, choices.Count - boxes.Count);
+            if (choices.Count > cards.Count) choices.RemoveRange(cards.Count, choices.Count - cards.Count);
             values.Clear();
             foreach (int c in choices)
             {
                 var u = upgrades[c];
                 values.Add(RollValue(u.min, u.max, u.step, UnityEngine.Random.value));
             }
-            for (int i = 0; i < texts.Count; i++)
+            for (int i = 0; i < cards.Count; i++)
             {
-                boxes[i].gameObject.SetActive(i < choices.Count);
-                if (i < choices.Count) texts[i].text = upgrades[choices[i]].label + "\n" + FormatValue(upgrades[choices[i]].kind, values[i]);
+                var card = cards[i];
+                card.Rect.gameObject.SetActive(i < choices.Count);
+                if (i >= choices.Count) continue;
+                var u = upgrades[choices[i]];
+                card.Icon.sprite = PixelIcons.Get(PixelIcons.ForStat(u.stat));
+                card.Name.text = u.label;
+                card.Value.text = FormatValue(u.kind, values[i]);
+                card.Current.text = $"Now {CurrentValue(u.stat):0.##}";
+            }
+        }
+
+        private void RefreshTitle()
+        {
+            if (title == null) return;
+            title.text = $"Level {experience.Level}";
+            subtitle.text = pending > 1 ? $"Choose a boon  ({pending - 1} more to come)" : "Choose a boon";
+        }
+
+        private void Refresh()
+        {
+            for (int i = 0; i < cards.Count; i++)
+            {
+                bool on = i == selected;
+                cards[i].Frame.sprite = on ? UiKit.ButtonLitSprite : UiKit.PanelSprite;
+                cards[i].Name.color = on ? UiKit.Accent : UiKit.TextColor;
+            }
+        }
+
+        private void AnimateCards()
+        {
+            for (int i = 0; i < cards.Count; i++)
+            {
+                bool on = i == selected;
+                float target = on ? 1.06f : 0.96f;
+                var r = cards[i].Rect;
+                float s = Mathf.Lerp(r.localScale.x, target, Time.unscaledDeltaTime * 14f);
+                r.localScale = new Vector3(s, s, 1f);
+                float bob = on ? Mathf.Sin(Time.unscaledTime * 4f) * 6f : 0f;
+                cards[i].Icon.rectTransform.anchoredPosition = new Vector2(0f, -150f + bob);
+            }
+        }
+
+        private float CurrentValue(StatType stat)
+        {
+            switch (stat)
+            {
+                case StatType.MaxHP: return stats.MaxHP;
+                case StatType.Attack: return stats.Attack;
+                case StatType.Defense: return stats.Defense;
+                case StatType.MoveSpeed: return stats.MoveSpeed;
+                case StatType.JumpPower: return stats.JumpPower;
+                case StatType.DropKickSpeed: return stats.DropKickSpeed;
+                case StatType.Luck: return stats.Luck;
+                case StatType.DropRate: return stats.DropRate;
+                case StatType.PickupRange: return stats.PickupRange;
+                default: return 0f;
             }
         }
 
@@ -182,64 +263,45 @@ namespace Drop
         public static string FormatValue(ModifierKind kind, float value) =>
             kind == ModifierKind.Add ? $"+{value:0.##}" : $"+{(value - 1f) * 100f:0.#}%";
 
-        private void Refresh()
-        {
-            for (int i = 0; i < boxes.Count; i++)
-            {
-                bool on = i == selected;
-                boxes[i].color = on ? selectedColor : normalColor;
-                texts[i].color = on ? Color.black : Color.white;
-            }
-        }
-
         private void BuildPanel()
         {
-            panel = CreateRect("LevelUpPanel", transform, Vector2.zero, Vector2.one);
-            panel.AddComponent<Image>().color = new Color(0f, 0f, 0f, 0.6f);
-            // HUD の中で一番手前に出す
-            panel.transform.SetAsLastSibling();
+            canvas = UiKit.CreateCanvas("LevelUpMenu", 50);
+            panel = UiKit.Rect(canvas, "LevelUpPanel").gameObject;
+            UiKit.Stretch((RectTransform)panel.transform);
+            var dim = UiKit.Picture(panel.transform, "Dim", Lighting.WhitePixel, new Color(0.02f, 0f, 0.03f, 0.72f), false);
+            UiKit.Stretch(dim.rectTransform);
 
-            var title = CreateText("Title", panel.transform, "LEVEL UP!", 72);
-            title.rectTransform.anchorMin = new Vector2(0f, 0.68f);
-            title.rectTransform.anchorMax = new Vector2(1f, 0.82f);
-
-            var hint = CreateText("Hint", panel.transform, "←/→ で選んで Enter で決定", 32);
-            hint.rectTransform.anchorMin = new Vector2(0f, 0.22f);
-            hint.rectTransform.anchorMax = new Vector2(1f, 0.3f);
+            title = UiKit.Heading(panel.transform, "Level", UiKit.TitleSize + 21, UiKit.Accent, TextAnchor.MiddleCenter);
+            UiKit.Place(title.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -200f), new Vector2(1400f, 120f), new Vector2(0.5f, 0.5f));
+            var rule = UiKit.Ornament(panel.transform, "Rule", 900f);
+            UiKit.Place(rule, new Vector2(0.5f, 1f), new Vector2(0f, -258f), rule.sizeDelta, new Vector2(0.5f, 0.5f));
+            subtitle = UiKit.Label(panel.transform, "", UiKit.Body, UiKit.TextColor, TextAnchor.MiddleCenter);
+            UiKit.Place(subtitle.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -296f), new Vector2(1400f, 50f), new Vector2(0.5f, 0.5f));
+            var hint = UiKit.Label(panel.transform, "A / D  Choose      Enter  Confirm      or use the mouse", UiKit.Small, UiKit.SubText, TextAnchor.MiddleCenter);
+            UiKit.Place(hint.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, 110f), new Vector2(1400f, 40f), new Vector2(0.5f, 0.5f));
 
             int count = Mathf.Min(choiceCount, upgrades.Length);
-            const float width = 0.22f, gap = 0.03f;
-            float left = 0.5f - (count * width + (count - 1) * gap) / 2f;
+            const float width = 400f, gap = 60f;
+            float left = -(count * width + (count - 1) * gap) / 2f + width / 2f;
             for (int i = 0; i < count; i++)
             {
-                float x = left + i * (width + gap);
-                var box = CreateRect("Choice" + i, panel.transform, new Vector2(x, 0.36f), new Vector2(x + width, 0.6f));
-                boxes.Add(box.AddComponent<Image>());
-                texts.Add(CreateText("Label", box.transform, "", 40));
+                var frame = UiKit.Panel(panel.transform, "Card" + i);
+                UiKit.Place(frame.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(left + i * (width + gap), -70f), new Vector2(width, 520f), new Vector2(0.5f, 0.5f));
+                frame.raycastTarget = true;
+                var icon = UiKit.Picture(frame.transform, "Icon", null, Color.white);
+                UiKit.Place(icon.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -150f), new Vector2(150f, 150f), new Vector2(0.5f, 0.5f));
+                var name = UiKit.Label(frame.transform, "", UiKit.Body, UiKit.TextColor, TextAnchor.MiddleCenter);
+                UiKit.Place(name.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -290f), new Vector2(width, 60f), new Vector2(0.5f, 0.5f));
+                var value = UiKit.Heading(frame.transform, "", UiKit.HeadingSize, UiKit.GoodColor, TextAnchor.MiddleCenter);
+                UiKit.Place(value.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -370f), new Vector2(width, 80f), new Vector2(0.5f, 0.5f));
+                var current = UiKit.Number(frame.transform, "", UiKit.SubText, TextAnchor.MiddleCenter);
+                UiKit.Place(current.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, 50f), new Vector2(width, 40f), new Vector2(0.5f, 0.5f));
+                int index = i;
+                var pointer = frame.gameObject.AddComponent<UiPointer>();
+                pointer.Enter = () => Select(index);
+                pointer.Click = () => Choose(index);
+                cards.Add(new Card { Rect = frame.rectTransform, Frame = frame, Icon = icon, Name = name, Value = value, Current = current });
             }
-        }
-
-        private static GameObject CreateRect(string objectName, Transform parent, Vector2 anchorMin, Vector2 anchorMax)
-        {
-            var go = new GameObject(objectName, typeof(RectTransform));
-            go.transform.SetParent(parent, false);
-            var rect = (RectTransform)go.transform;
-            rect.anchorMin = anchorMin;
-            rect.anchorMax = anchorMax;
-            rect.offsetMin = rect.offsetMax = Vector2.zero;
-            return go;
-        }
-
-        private Text CreateText(string objectName, Transform parent, string value, int size)
-        {
-            var go = CreateRect(objectName, parent, Vector2.zero, Vector2.one);
-            var text = go.AddComponent<Text>();
-            text.font = font;
-            text.fontSize = size;
-            text.alignment = TextAnchor.MiddleCenter;
-            text.color = Color.white;
-            text.text = value;
-            return text;
         }
     }
 }

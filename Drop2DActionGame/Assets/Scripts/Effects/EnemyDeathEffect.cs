@@ -21,7 +21,6 @@ public class EnemyDeathEffect : MonoBehaviour
         {
             GameObject effect = Instantiate(deathEffect, transform.position, Quaternion.identity);
             Destroy(effect, 1f);
-            Debug.Log("touch");
         }
 
         

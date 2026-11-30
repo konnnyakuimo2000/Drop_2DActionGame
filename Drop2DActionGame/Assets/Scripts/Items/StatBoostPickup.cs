@@ -38,12 +38,12 @@ namespace Drop
             if (heal > 0f)
             {
                 stats.Heal(heal * m);
-                effects.Add($"回復 {heal * m:0.##}");
+                effects.Add(ItemPickupNotifier.HealText(heal * m));
             }
             if (invincibleSeconds > 0f)
             {
                 stats.SetInvincible(invincibleSeconds * m);
-                effects.Add($"無敵 {invincibleSeconds * m:0.#}秒");
+                effects.Add(ItemPickupNotifier.InvincibleText(invincibleSeconds * m));
             }
             ItemPickupNotifier.Notify(this, string.Join("\n", effects));
             Destroy(gameObject);
