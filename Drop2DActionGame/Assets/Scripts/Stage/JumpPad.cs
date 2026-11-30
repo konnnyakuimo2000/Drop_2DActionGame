@@ -4,6 +4,9 @@ public class JumpPad : MonoBehaviour
 {
     public float jumpForce = 15f;
 
+    [SerializeField]
+    private ParticleSystem jumpBurst;
+
     private void OnTriggerEnter2D(Collider2D other)
     {
         Rigidbody2D rb = other.attachedRigidbody;
@@ -15,6 +18,13 @@ public class JumpPad : MonoBehaviour
                 rb.linearVelocity.x,
                 jumpForce
             );
+
+            if (jumpBurst != null)
+            {
+                jumpBurst.Stop(true,
+                    ParticleSystemStopBehavior.StopEmittingAndClear);
+                jumpBurst.Play();
+            }
         }
     }
 }
