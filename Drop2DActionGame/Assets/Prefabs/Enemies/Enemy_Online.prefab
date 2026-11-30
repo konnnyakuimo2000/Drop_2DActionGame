@@ -13,6 +13,7 @@ GameObject:
   - component: {fileID: 433377191907764915}
   - component: {fileID: 4936484796448267683}
   - component: {fileID: 5116366017235666362}
+  - component: {fileID: 7700000000000001}
   m_Layer: 7
   m_Name: Enemy_Online
   m_TagString: Untagged
@@ -143,6 +144,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: adb015ee7dfcf134fad4f128b8a58553, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Drop.Enemy_Online
+  habits: {fileID: 4900000, guid: 057ab9f1bb9940adbb4fd0d710f53a62, type: 3}
+  playerModel: {fileID: 4900000, guid: 140c99ae0beb4a83befab1822581029f, type: 3}
 --- !u!1 &7827225730476652352
 GameObject:
   m_ObjectHideFlags: 0
@@ -328,3 +331,17 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Drop.Hitbox
   knockbackHorizontal: 7
   knockbackUp: 7
+--- !u!114 &7700000000000001
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3946633542285451792}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d4da8cc3734d4c7f9dad0faf6de97813, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Drop.Enemy_TerrainAssist
+  maxStep: 3.2
+  maxJumpSpeed: 17

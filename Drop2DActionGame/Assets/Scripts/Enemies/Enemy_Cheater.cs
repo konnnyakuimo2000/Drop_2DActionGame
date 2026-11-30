@@ -10,6 +10,8 @@ namespace Drop
     {
         [SerializeField] private int candidates = 200;
         [SerializeField] private float thinkInterval = 0.04f;
+        // この距離に入ると追い始め、sightRange × 1.4 より離れると見失う
+        [SerializeField] private float sightRange = 20f;
 
         private const int Segments = 5;
         private const int StepsPerSegment = 5;
@@ -24,7 +26,8 @@ namespace Drop
         // 入力コード: 0..5 = (移動 -1/0/1) × (ジャンプ なし/あり)
         private int[] best = new int[Segments];
         private readonly int[] trial = new int[Segments];
-        private float thinkTimer;
+        private float thinkTimer, jumpCooldown;
+        protected bool Aware { get; private set; }
 
         protected virtual void Awake()
         {
@@ -37,6 +40,8 @@ namespace Drop
         // 継承先で差し替える予測: シミュレーション中のプレイヤーの横速度 / 最初にジャンプするか
         protected virtual float PredictPlayerVx(float currentVx, Vector2 player, Vector2 enemy) => currentVx;
         protected virtual bool PredictPlayerJump(Vector2 player, Vector2 enemy) => false;
+        // 空中のプレイヤーの斜め下(落下蹴りの範囲)を避ける強さの倍率。蹴りやすい相手なら大きくする
+        protected virtual float DiveRisk => 1f;
         protected const float PlayerJumpSpeed = 15f;
 
         private bool Grounded => col.Cast(Vector2.down, new ContactFilter2D(), hits, 0.05f) > 0;
@@ -49,6 +54,14 @@ namespace Drop
             {
                 playerRb = player.GetComponent<Rigidbody2D>();
                 playerCol = player.GetComponent<Collider2D>();
+            }
+
+            float away = Vector2.Distance(player.transform.position, transform.position);
+            Aware = away < sightRange || (Aware && away < sightRange * 1.4f);
+            if (!Aware)
+            {
+                rb.linearVelocity = new Vector2(0f, rb.linearVelocity.y);
+                return;
             }
 
             thinkTimer -= Time.fixedDeltaTime;
@@ -67,7 +80,13 @@ namespace Drop
 
             int code = best[0];
             rb.linearVelocity = new Vector2((code / 2 - 1) * stats.MoveSpeed, rb.linearVelocity.y);
-            if (code % 2 == 1 && Grounded) rb.linearVelocity = new Vector2(rb.linearVelocity.x, stats.JumpPower);
+            // 続けてジャンプしない(跳び続けて宙に浮いて見えるのを防ぐ)
+            jumpCooldown -= Time.fixedDeltaTime;
+            if (code % 2 == 1 && Grounded && jumpCooldown <= 0f)
+            {
+                rb.linearVelocity = new Vector2(rb.linearVelocity.x, stats.JumpPower);
+                jumpCooldown = 0.8f;
+            }
         }
 
         private void Plan()
@@ -107,7 +126,7 @@ namespace Drop
             for (int step = 0; step < Segments * StepsPerSegment; step++)
             {
                 int code = seq[step / StepsPerSegment];
-                if (step % StepsPerSegment == 0 && code % 2 == 1 && grounded) { vy = stats.JumpPower; grounded = false; }
+                if (step % StepsPerSegment == 0 && code % 2 == 1 && grounded) { vy = stats.JumpPower; grounded = false; cost += 1.5f; } // 跳ぶと少し不利にして、意味のない跳躍を減らす
 
                 e.x += (code / 2 - 1) * stats.MoveSpeed * Dt;
                 vy += g * Dt;
@@ -129,7 +148,7 @@ namespace Drop
                 else if (air)
                 {
                     // 落下蹴りの届く範囲(斜め下 35 度)に入らず、5 くらい離れて待つ
-                    if (p.y > e.y + 0.5f && Mathf.Abs(p.x - e.x) < 1.43f * (p.y - e.y) + 1.8f) cost += 12f;
+                    if (p.y > e.y + 0.5f && Mathf.Abs(p.x - e.x) < 1.43f * (p.y - e.y) + 1.8f) cost += 12f * DiveRisk;
                     cost += Mathf.Abs(dist - 5f) * 0.15f;
                 }
                 else

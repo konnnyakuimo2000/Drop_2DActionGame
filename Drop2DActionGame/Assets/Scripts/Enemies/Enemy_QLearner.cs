@@ -15,6 +15,8 @@ namespace Drop
         [SerializeField] private float alpha = 0.3f;
         [SerializeField] private float gamma = 0.9f;
         [SerializeField] private float decisionInterval = 0.1f;
+        // この距離に入ると追い始め、sightRange × 1.4 より離れると見失う
+        [SerializeField] private float sightRange = 20f;
 
         [Serializable] private class Table { public float[] q; public int fights; }
 
@@ -33,8 +35,9 @@ namespace Drop
         private Rigidbody2D playerRb;
         private readonly RaycastHit2D[] hits = new RaycastHit2D[1];
         private float timer;
+        private bool aware;
         private int prevState = -1, prevAction;
-        private float prevDist, reward;
+        private float prevDist, reward, jumpCooldown;
 
         private void Awake()
         {
@@ -88,6 +91,14 @@ namespace Drop
             var player = PlayerController.Current;
             if (player == null || stats.IsStunned) return;
             if (playerRb == null) playerRb = player.GetComponent<Rigidbody2D>();
+
+            float away = Vector2.Distance(player.transform.position, transform.position);
+            aware = away < sightRange || (aware && away < sightRange * 1.4f);
+            if (!aware)
+            {
+                rb.linearVelocity = new Vector2(0f, rb.linearVelocity.y);
+                return;
+            }
 
             // 落下蹴りが当たりそうなときは、学習結果より回避を優先する
             if (Enemy_Hazard.DiveThreat(transform.position, player.transform.position, playerRb.linearVelocity, out float escape))
@@ -153,7 +164,13 @@ namespace Drop
             float toward = Mathf.Sign(player.transform.position.x - transform.position.x);
             float vx = action == 0 || action == 2 ? toward * speed : action == 1 || action == 4 ? -toward * speed : 0f;
             float vy = rb.linearVelocity.y;
-            if ((action == 2 || action == 4) && Grounded) vy = stats.JumpPower;
+            jumpCooldown -= Time.fixedDeltaTime;
+            // 続けてジャンプしない(跳び続けて宙に浮いて見えるのを防ぐ)
+            if ((action == 2 || action == 4) && Grounded && jumpCooldown <= 0f)
+            {
+                vy = stats.JumpPower;
+                jumpCooldown = 0.8f;
+            }
             rb.linearVelocity = new Vector2(vx, vy);
         }
     }
