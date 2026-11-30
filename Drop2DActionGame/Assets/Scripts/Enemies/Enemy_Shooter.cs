@@ -21,6 +21,7 @@ namespace Drop
         private readonly RaycastHit2D[] hits = new RaycastHit2D[1];
         private float shootTimer, escapeTimer, burstTimer, strafe;
         private int burstLeft;
+        private bool charging;
 
         private void Awake()
         {
@@ -70,7 +71,14 @@ namespace Drop
             }
 
             shootTimer -= Time.fixedDeltaTime;
+            // 撃つ直前に、集まる光を出す
+            if (shootTimer < 0.4f && shootTimer > 0f && !charging && burstLeft == 0)
+            {
+                charging = true;
+                Enemy_Fx.Attach(transform, Vector3.zero, Enemy_Fx.Shape.Ring, new Color(1f, 0.6f, 0.15f, 0.9f), 2f, 0.4f, -0.7f, false);
+            }
             if (shootTimer > 0f || burstLeft > 0) return;
+            charging = false;
             shootTimer = Random.Range(cooldown.x, cooldown.y);
             if (Random.value < 0.5f) Fire(Aim(player), 0f);
             else { burstLeft = 3; burstTimer = 0f; }
@@ -89,7 +97,8 @@ namespace Drop
         {
             dir = Quaternion.Euler(0f, 0f, angle) * dir;
             Enemy_Hazard.Spawn(transform.position, new Vector2(0.3f, 0.3f), new Color(1f, 0.5f, 0.1f),
-                stats.Attack, dir * bulletSpeed, 4f, 0f, true);
+                stats.Attack, dir * bulletSpeed, 4f, 0f, true, Enemy_Fx.Shape.Circle);
+            Enemy_Fx.Pop(transform.position, Enemy_Fx.Shape.Circle, new Color(1f, 0.85f, 0.4f, 0.9f), 0.6f, 0.12f, 1.2f);
         }
     }
 }

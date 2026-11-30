@@ -17,6 +17,7 @@ namespace Drop
         private Rigidbody2D rb;
         private Stats stats;
         private float timer, strafe, lostTimer;
+        private bool warned;
 
         private void Awake()
         {
@@ -44,8 +45,15 @@ namespace Drop
             rb.linearVelocity = new Vector2(move * stats.MoveSpeed, rb.linearVelocity.y);
 
             timer -= Time.fixedDeltaTime;
+            // 撃つ直前に、頭の上に「!」を出す
+            if (timer < 0.5f && !warned)
+            {
+                warned = true;
+                Enemy_Fx.Exclaim(transform, new Color(0.85f, 0.3f, 1f), 0.5f);
+            }
             if (timer > 0f) return;
             timer = Random.Range(cooldown.x, cooldown.y);
+            warned = false;
 
             var playerRb = player.GetComponent<Rigidbody2D>();
             Vector2 p = player.transform.position;
@@ -78,7 +86,7 @@ namespace Drop
         {
             if (!Enemy_Hazard.FindGround(new Vector2(x, fromY + 1f), out float groundY)) return;
             Enemy_Hazard.Spawn(new Vector2(x, groundY + spikeSize.y * 0.5f), spikeSize, new Color(0.8f, 0.2f, 0.9f),
-                stats.Attack, Vector2.zero, 0.45f, telegraph);
+                stats.Attack, Vector2.zero, 0.45f, telegraph, false, Enemy_Fx.Shape.Spike);
         }
     }
 }

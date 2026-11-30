@@ -38,7 +38,15 @@ namespace Drop
             state = next;
             stateTime = 0f;
             stats.KeepInvincible = next == State.Guard;
-            Color tint = next == State.Guard ? new Color(0.3f, 0.5f, 1f) : next == State.Recover ? new Color(1f, 0.6f, 0.2f) : Color.clear;
+            Color tint = next == State.Guard ? new Color(0.7f, 0.85f, 1f) : next == State.Recover ? new Color(1f, 0.75f, 0.5f) : Color.clear;
+            // 能力が見て分かるように: ガード中は青い盾、反撃の前は「!」と残像、隙のあいだは星
+            if (next == State.Guard)
+            {
+                Enemy_Fx.Attach(transform, Vector3.zero, Enemy_Fx.Shape.Circle, new Color(0.35f, 0.65f, 1f, 0.3f), 2.2f, guardTime, 0f, true);
+                Enemy_Fx.Attach(transform, Vector3.zero, Enemy_Fx.Shape.Ring, new Color(0.6f, 0.85f, 1f, 0.9f), 2.2f, guardTime, 0f, false);
+            }
+            else if (next == State.Counter) Enemy_Fx.Exclaim(transform, new Color(1f, 0.3f, 0.2f), counterTime);
+            else if (next == State.Recover) Enemy_Fx.Stars(transform, recoverTime);
             for (int i = 0; i < renderers.Length; i++) renderers[i].color = tint == Color.clear ? baseColors[i] : tint;
         }
 
@@ -73,6 +81,7 @@ namespace Drop
                     break;
                 case State.Counter:
                     rb.linearVelocity = new Vector2(dir * speed * 3f, rb.linearVelocity.y);
+                    if (renderers.Length > 0 && Time.frameCount % 3 == 0) Enemy_Fx.AfterImage(renderers[0], new Color(1f, 0.5f, 0.3f, 0.5f));
                     if (stateTime >= counterTime) Enter(State.Recover);
                     break;
                 case State.Recover:

@@ -23,7 +23,7 @@ namespace Drop
         private Collider2D col;
 
         public static Enemy_Hazard Spawn(Vector2 position, Vector2 size, Color color, float damage, Vector2 velocity,
-            float lifetime, float telegraph = 0f, bool breakOnWall = false)
+            float lifetime, float telegraph = 0f, bool breakOnWall = false, Enemy_Fx.Shape shape = Enemy_Fx.Shape.Box)
         {
             if (square == null)
             {
@@ -38,7 +38,8 @@ namespace Drop
             go.transform.localScale = size;
             var h = go.AddComponent<Enemy_Hazard>();
             h.sr = go.AddComponent<SpriteRenderer>();
-            h.sr.sprite = square;
+            // 見た目の形(弾は円、とげは三角、氷はひし形など)。当たり判定は四角のまま
+            h.sr.sprite = shape == Enemy_Fx.Shape.Box ? square : Enemy_Fx.Get(shape);
             if (Material != null) h.sr.sharedMaterial = Material;
             h.sr.sortingOrder = 5;
             h.col = go.AddComponent<BoxCollider2D>();
