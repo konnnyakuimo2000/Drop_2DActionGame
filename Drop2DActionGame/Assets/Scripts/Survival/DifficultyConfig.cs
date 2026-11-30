@@ -23,13 +23,23 @@ namespace Drop
         public DropTuning drops = new DropTuning();
         public TerrainTuning terrain = new TerrainTuning();
 
-        // 経過時間 t(分)による敵の強化。HP と速さは ×(1 + 値 × t)、攻撃と防御は + 値 × t
+        // 経過時間 t(分)による敵の強化(ハイパーパラメータ。Settings/Resources/Difficulty.json で自由に変えられる)
+        //  HP     : × hpMultiplier × (1 + hpPerMinute × t + hpPerMinuteSq × t²)
+        //  攻撃   : (+ attackPerMinute × t + attackPerMinuteSq × t²) してから × attackMultiplier
+        //  防御   : + defensePerMinute × t + defensePerMinuteSq × t²
+        //  速さ   : × min(1 + speedPerMinute × t, maxSpeedMultiplier)
+        // ○○PerMinuteSq は、時間がたつほど伸びが大きくなる(曲線の反り)。0 なら一定の伸び
         [Serializable]
         public class EnemyScaling
         {
-            public float hpPerMinute = 0.25f;
+            public float hpMultiplier = 1f;
+            public float hpPerMinute = 0.4f;
+            public float hpPerMinuteSq = 0.03f;
+            public float attackMultiplier = 1f;
             public float attackPerMinute = 0.2f;
+            public float attackPerMinuteSq = 0.01f;
             public float defensePerMinute = 0.1f;
+            public float defensePerMinuteSq = 0f;
             public float speedPerMinute = 0.03f;
             public float maxSpeedMultiplier = 1.3f;
             public float expPerMinute = 0.15f;
@@ -103,10 +113,14 @@ namespace Drop
         {
             public bool kickBreaksTerrain = true;
             public float kickMinSpeed = 8f;
-            public float kickRadius = 1.2f;
+            public float kickRadius = 0.85f;
             // 蹴りの速さが 1 増えるごとに広がる半径
-            public float kickRadiusPerSpeed = 0.02f;
-            public float kickMaxRadius = 2.2f;
+            public float kickRadiusPerSpeed = 0.01f;
+            public float kickMaxRadius = 1.4f;
+            // 続けて壊すまでの間(秒)。長いほど、連続で削れにくい
+            public float kickCooldown = 0.4f;
+            // 壊す中心を、ぶつかった点から蹴りの向きへずらす距離。小さいほど、浅く削れる
+            public float kickDepth = 0.2f;
         }
 
         public EnemyTuning Enemy(string id)

@@ -182,10 +182,11 @@ namespace Drop
             float hp = tuning != null ? tuning.hp : 1f;
             float attack = tuning != null ? tuning.attack : 1f;
             float speed = tuning != null ? tuning.speed : 1f;
-            stats.AddModifier(StatType.MaxHP, ModifierKind.Multiply, hp * (1f + s.hpPerMinute * t));
-            stats.AddModifier(StatType.Attack, ModifierKind.Add, s.attackPerMinute * t);
-            if (!Mathf.Approximately(attack, 1f)) stats.AddModifier(StatType.Attack, ModifierKind.Multiply, attack);
-            stats.AddModifier(StatType.Defense, ModifierKind.Add, s.defensePerMinute * t);
+            stats.AddModifier(StatType.MaxHP, ModifierKind.Multiply, hp * s.hpMultiplier * (1f + s.hpPerMinute * t + s.hpPerMinuteSq * t * t));
+            stats.AddModifier(StatType.Attack, ModifierKind.Add, s.attackPerMinute * t + s.attackPerMinuteSq * t * t);
+            float attackScale = attack * s.attackMultiplier;
+            if (!Mathf.Approximately(attackScale, 1f)) stats.AddModifier(StatType.Attack, ModifierKind.Multiply, attackScale);
+            stats.AddModifier(StatType.Defense, ModifierKind.Add, s.defensePerMinute * t + s.defensePerMinuteSq * t * t);
             stats.AddModifier(StatType.MoveSpeed, ModifierKind.Multiply, speed * Mathf.Min(1f + s.speedPerMinute * t, Mathf.Max(1f, s.maxSpeedMultiplier)));
             stats.Heal(stats.MaxHP);
             if (enemy.TryGetComponent(out ExperienceReward reward)) reward.Multiplier = 1f + s.expPerMinute * t;
