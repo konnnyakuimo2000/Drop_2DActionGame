@@ -11,7 +11,7 @@ namespace Drop
         [SerializeField] private RectTransform fill;
         [SerializeField] private Text label;
         [SerializeField] private GameObject gameOverPanel;
-        [SerializeField] private Color expColor = new Color(0.25f, 0.8f, 0.9f, 1f);
+        [SerializeField] private Color expColor = UiKit.ExpColor;
         [SerializeField] private float expBarGap = 12f;
 
         private RectTransform expFill;
@@ -27,6 +27,7 @@ namespace Drop
             Refresh(stats.HP, stats.MaxHP);
 
             experience = PlayerExperience.Of(player);
+            StyleHealthBar();
             BuildExpBar();
             experience.OnExpChanged += RefreshExp;
             experience.OnLevelUp += _ => RefreshExp(experience.Exp, experience.Required);
@@ -45,6 +46,22 @@ namespace Drop
         {
             fill.anchorMax = new Vector2(hp / max, fill.anchorMax.y);
             label.text = $"HP {Mathf.CeilToInt(hp)} / {Mathf.CeilToInt(max)}";
+        }
+
+        private void StyleHealthBar()
+        {
+            var frame = fill.parent.GetComponent<Image>();
+            frame.sprite = UiKit.BarBackSprite;
+            frame.type = Image.Type.Sliced;
+            frame.pixelsPerUnitMultiplier = 0.5f;
+            frame.color = Color.white;
+            fill.GetComponent<Image>().color = UiKit.HpColor;
+            label.font = UiKit.DisplayFont;
+            label.fontSize = UiKit.NumberSize;
+            label.color = UiKit.TextColor;
+            if (!label.TryGetComponent(out Outline outline)) outline = label.gameObject.AddComponent<Outline>();
+            outline.effectColor = new Color32(15, 22, 29, 240);
+            outline.effectDistance = new Vector2(2f, -2f);
         }
 
         private void BuildExpBar()

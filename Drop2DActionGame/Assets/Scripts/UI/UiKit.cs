@@ -10,16 +10,16 @@ namespace Drop
     // 見た目はゴシック調: 黒紫のパネル、くすんだ金の二重の縁と角の鋲、血の赤、骨色の文字。文は英語
     // 枠と画面の縁の暗がりの絵は Art/UI/Resources/UI にある(枠は 16×16 を 9 分割で伸ばす。縁は 5 ドット、100 ピクセルで 1 単位)
     // 書体は 2 つ。見出しは Jacquard 12(1 em が 21 ドット)、本文は Jacquarda Bastarda 9(13 ドット)
-    // にじまないよう、文字の大きさはそれぞれ 21 と 13 の倍数、画面の拡大率は 0.5 刻みにそろえる
+    // にじまないよう、文字の大きさはそれぞれ 21 と 13 の倍数、画面の拡大率は 0.25 刻みにそろえる
     public static class UiKit
     {
         public static readonly Color Edge = new Color32(156, 124, 72, 255);
-        public static readonly Color Accent = new Color32(214, 172, 92, 255);
-        public static readonly Color TextColor = new Color32(228, 214, 188, 255);
-        public static readonly Color SubText = new Color32(150, 136, 126, 255);
+        public static readonly Color Accent = new Color32(237, 202, 139, 255);
+        public static readonly Color TextColor = new Color32(242, 234, 213, 255);
+        public static readonly Color SubText = new Color32(191, 196, 182, 255);
         public static readonly Color Blood = new Color32(168, 32, 44, 255);
-        public static readonly Color HpColor = new Color32(176, 30, 44, 255);
-        public static readonly Color ExpColor = new Color32(112, 138, 222, 255);
+        public static readonly Color HpColor = new Color32(201, 68, 74, 255);
+        public static readonly Color ExpColor = new Color32(83, 186, 180, 255);
         public static readonly Color GoodColor = new Color32(132, 196, 118, 255);
         public static readonly Color DangerColor = new Color32(222, 64, 58, 255);
 
@@ -39,6 +39,7 @@ namespace Drop
 
         private static Font bodyFont;
         private static Font displayFont;
+        private static Font creditsFont;
         private static Sprite panel;
         private static Sprite button;
         private static Sprite buttonLit;
@@ -47,6 +48,7 @@ namespace Drop
 
         public static Font BodyFont => bodyFont != null ? bodyFont : bodyFont = LoadFont("JacquardaBastarda9-Regular");
         public static Font DisplayFont => displayFont != null ? displayFont : displayFont = LoadFont("Jacquard12-Regular");
+        public static Font CreditsFont => creditsFont != null ? creditsFont : creditsFont = LoadFont("CreditsNames");
         // 以前の呼び出し用(本文の書体)
         public static Font Font => BodyFont;
 
@@ -56,14 +58,19 @@ namespace Drop
             if (f == null) f = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             Font.textureRebuilt -= SharpenFont;
             Font.textureRebuilt += SharpenFont;
-            SharpenFont(f);
+            SetPointFilter(f);
             return f;
         }
 
         // 文字の絵を補間せずに拡大する(ドットのまま)
         private static void SharpenFont(Font f)
         {
-            if (f == null || (f != bodyFont && f != displayFont)) return;
+            if (f == null || (f != bodyFont && f != displayFont && f != creditsFont)) return;
+            SetPointFilter(f);
+        }
+
+        private static void SetPointFilter(Font f)
+        {
             if (f.material != null && f.material.mainTexture != null) f.material.mainTexture.filterMode = FilterMode.Point;
         }
 
@@ -104,8 +111,12 @@ namespace Drop
             return (RectTransform)go.transform;
         }
 
-        // 基準の 1080p で 1。文字がにじまないよう 0.5 刻みにする
-        public static float UiScale() => Mathf.Max(0.5f, Mathf.Floor(Screen.height / 1080f * 2f) / 2f);
+        // 基準の 1080p で 1。小さいウィンドウにも合わせて 0.25 刻みにする
+        public static float UiScale()
+        {
+            float fit = Mathf.Min(Screen.width / 1600f, Screen.height / 980f);
+            return fit < 0.5f ? Mathf.Max(0.01f, fit) : Mathf.Floor(fit * 4f) / 4f;
+        }
 
         // キーボード・ゲームパッド・マウスで UI を操作するためのしくみ。なければ作る
         public static void EnsureEventSystem()
@@ -186,14 +197,14 @@ namespace Drop
             text.supportRichText = true;
             if (outline)
             {
-                // 1 ドット分の黒い縁取り。見出しには、さらに血の色の影を落とす
+                // 1 ドット分の黒い縁取り。見出しには、さらに暗い青緑の影を落とす
                 var o = text.gameObject.AddComponent<Outline>();
                 o.effectColor = new Color(0f, 0f, 0f, 0.92f);
                 o.effectDistance = new Vector2(2f, -2f);
                 if (display && bloodShadow)
                 {
                     var s = text.gameObject.AddComponent<Shadow>();
-                    s.effectColor = new Color(0.45f, 0.04f, 0.08f, 0.9f);
+                    s.effectColor = new Color32(25, 46, 50, 240);
                     s.effectDistance = new Vector2(4f, -4f);
                 }
             }
@@ -206,7 +217,7 @@ namespace Drop
         // 数字の多い文字(HP、レベル、数、距離)。本文の書体は数字が小文字の高さで読みにくいので、見出しの書体の小さい大きさで書く
         public const int NumberSize = 42;
 
-        // 小さい文字には血の色の影を落とさない(にじんで見えるため)
+        // 小さい文字には暗い青緑の影を落とさない(にじんで見えるため)
         public static Text Number(Transform parent, string value, Color color, TextAnchor anchor) => Label(parent, value, NumberSize, color, anchor, true, true, false);
 
         // 横の飾り線: 左右の金の線と、真ん中の菱形
@@ -232,15 +243,16 @@ namespace Drop
         {
             var back = Panel(parent, name, BarBackSprite);
             Place(back.rectTransform, anchor, pos, size);
-            fillImage = Rect(back.transform, "Fill").gameObject.AddComponent<Image>();
+            var track = Rect(back.transform, "Track");
+            Stretch(track, PixelScale * 3f);
+            fillImage = Rect(track, "Fill").gameObject.AddComponent<Image>();
             fillImage.sprite = Lighting.WhitePixel;
             fillImage.color = fill;
             fillImage.raycastTarget = false;
             var r = fillImage.rectTransform;
             r.anchorMin = Vector2.zero;
             r.anchorMax = Vector2.one;
-            r.offsetMin = new Vector2(PixelScale * 3f, PixelScale * 3f);
-            r.offsetMax = new Vector2(-PixelScale * 3f, -PixelScale * 3f);
+            r.offsetMin = r.offsetMax = Vector2.zero;
             // 上を明るく、下を暗くして立体感を出す
             var shine = Rect(r, "Shine").gameObject.AddComponent<Image>();
             shine.sprite = Lighting.WhitePixel;
@@ -292,7 +304,7 @@ namespace Drop
             Stretch(fillArea, 8f);
             var fill = Rect(fillArea, "Fill").gameObject.AddComponent<Image>();
             fill.sprite = Lighting.WhitePixel;
-            fill.color = Blood;
+            fill.color = ExpColor;
             fill.rectTransform.sizeDelta = Vector2.zero;
             var handleArea = Rect(back.transform, "HandleArea");
             Stretch(handleArea, 8f);
@@ -335,7 +347,7 @@ namespace Drop
             Place(box.rectTransform, new Vector2(1f, 0.5f), new Vector2(-36f, 0f), new Vector2(48f, 48f), new Vector2(1f, 0.5f));
             var check = Rect(box.transform, "Check").gameObject.AddComponent<Image>();
             check.sprite = Lighting.WhitePixel;
-            check.color = Blood;
+            check.color = ExpColor;
             Stretch(check.rectTransform, 12f);
             var state = Label(row.transform, "", Body, Accent, TextAnchor.MiddleRight);
             Place(state.rectTransform, new Vector2(1f, 0.5f), new Vector2(-100f, 0f), new Vector2(120f, 60f), new Vector2(1f, 0.5f));

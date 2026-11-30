@@ -44,7 +44,11 @@ namespace Drop
         {
             var frame = Window(canvas, "HowToPlay", "The Wanderer's Creed", new Vector2(1400f, 900f), out root);
             var body = UiKit.Label(frame, HowToPlayText, UiKit.Body, UiKit.TextColor, TextAnchor.UpperLeft);
-            body.lineSpacing = 1f;
+            body.horizontalOverflow = HorizontalWrapMode.Wrap;
+            body.verticalOverflow = VerticalWrapMode.Truncate;
+            body.resizeTextForBestFit = true;
+            body.resizeTextMinSize = UiKit.Small;
+            body.resizeTextMaxSize = UiKit.Body;
             UiKit.Place(body.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -150f), new Vector2(1260f, 600f));
             var back = UiKit.Button(frame, "Back", new Vector2(360f, 80f), onBack);
             UiKit.Place((RectTransform)back.transform, new Vector2(0.5f, 0f), new Vector2(0f, 40f), new Vector2(360f, 80f));
@@ -55,17 +59,17 @@ namespace Drop
 
         private const string HowToPlayText =
             "<color=" + Gold + ">Into the Sorcerous Depths</color>\n" +
-            "  In a world where all wield magic, one wanderer descends without a wand.\n" +
-            "  Your only weapon is an iron-shod drop kick. Outlast the hourglass,\n" +
-            "  or kick down the two Archmages who rule the ends of the cavern.\n\n" +
+            "In a world where all wield magic, one wanderer descends without a wand. " +
+            "Your only weapon is an iron-shod drop kick. Outlast the hourglass, " +
+            "or kick down the two Archmages who rule the ends of the cavern.\n\n" +
             "<color=" + Gold + ">Controls</color>\n" +
-            "  A / D  Move        Space  Jump        Esc  Pause\n" +
-            "  Space in midair  Drop Kick. You cannot be harmed while diving,\n" +
-            "  and striking a foe lets you leap again. Kick the ground to break the rock.\n\n" +
+            "A / D  Move        Space  Jump        Esc  Pause\n" +
+            "Space in midair  Drop Kick. You cannot be harmed while diving, " +
+            "and striking a foe lets you leap again. Kick the ground to break the rock.\n\n" +
             "<color=" + Gold + ">Counsel</color>\n" +
-            "  Gather soul shards to rise in level, and choose one boon each time.\n" +
-            "  Claim boots, belts and charms. Their glow reveals their rarity.\n" +
-            "  The longer you linger, the darker the depths become.";
+            "Gather soul shards to rise in level, and choose one boon each time. " +
+            "Claim boots, belts and charms. Their glow reveals their rarity. " +
+            "The longer you linger, the darker the depths become.";
 
         public struct ResultData
         {

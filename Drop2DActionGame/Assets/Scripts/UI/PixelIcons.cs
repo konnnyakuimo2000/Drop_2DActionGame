@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Drop
 {
-    // UI 用の小さなドット絵のアイコン。絵は Art/UI/Resources/UI/Icons/<Icon の名前>.png(9×9、補間なし)
+    // UI 用の小さなドット絵のアイコン。絵は Art/UI/Resources/UI/Icons/<Icon の名前>.png(ステータスは24×24、その他は9×9。補間なし)
     // アイコンを足すときは、PNG を同じフォルダに置き、Icon の末尾に同じ名前を足す
     public static class PixelIcons
     {

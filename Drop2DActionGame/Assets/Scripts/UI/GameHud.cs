@@ -22,7 +22,6 @@ namespace Drop
         [SerializeField] private EnemySpawner spawner;
         [SerializeField] private string titleScene = "SandBox_konjac_title";
         [SerializeField] private float lowTimeSeconds = 60f;
-        [SerializeField] private float hintSeconds = 14f;
 
         private static readonly Color BannerRed = new Color(0.92f, 0.36f, 0.36f);
 
@@ -30,12 +29,15 @@ namespace Drop
         private readonly HashSet<BossLair> introduced = new HashSet<BossLair>();
         private RectTransform hud;
         private RectTransform menus;
-        private RectTransform hpFill;
+        private Image hpFill;
+        private Image recentDamage;
+        private float damageHold;
         private Text hpText;
         private RectTransform expFill;
         private Text levelText;
         private Text timerText;
         private Text killsText;
+        private ItemPickupToast pickupToast;
         private Text leftArrow;
         private Text rightArrow;
         private Image leftArrowIcon;
@@ -47,7 +49,6 @@ namespace Drop
         private Image vignette;
         private Image hurtFlash;
         private float hurtTimer;
-        private CanvasGroup hint;
 
         private PlayerController player;
         private Stats stats;
@@ -88,11 +89,10 @@ namespace Drop
             BuildArrows();
             BuildBossBars();
             BuildBanner();
-            BuildHint();
             BuildGear();
 
             if (!TryGetComponent(out MinimapView _)) gameObject.AddComponent<MinimapView>();
-            if (!TryGetComponent(out ItemPickupToast _)) gameObject.AddComponent<ItemPickupToast>();
+            if (!TryGetComponent(out pickupToast)) pickupToast = gameObject.AddComponent<ItemPickupToast>();
             if (!TryGetComponent(out CombatFeedback _)) gameObject.AddComponent<CombatFeedback>();
             if (!TryGetComponent(out levelUp)) levelUp = gameObject.AddComponent<LevelUpMenu>();
             levelUp.Bind(experience, stats, UiKit.BodyFont);
@@ -133,7 +133,12 @@ namespace Drop
 
         private void Update()
         {
+            if (resultShown) return;
             if (cancel != null && cancel.WasPressedThisFrame()) HandleCancel();
+            bool menuOpen = paused || (levelUp != null && levelUp.IsOpen);
+            hud.gameObject.SetActive(!menuOpen);
+            pickupToast.SetVisible(!menuOpen);
+            if (menuOpen) return;
 
             float remaining = director.Remaining;
             timerText.text = $"{(int)remaining / 60}:{(int)remaining % 60:00}";
@@ -161,25 +166,58 @@ namespace Drop
 
         private void BuildStatus()
         {
-            var panel = UiKit.Panel(hud, "Status");
-            UiKit.Place(panel.rectTransform, new Vector2(0f, 1f), new Vector2(16f, -16f), new Vector2(500f, 124f));
-            var heart = UiKit.Picture(panel.transform, "Heart", PixelIcons.Get(PixelIcons.Icon.Heart), Color.white);
-            UiKit.Place(heart.rectTransform, new Vector2(0f, 1f), new Vector2(38f, -38f), new Vector2(36f, 36f), new Vector2(0.5f, 0.5f));
-            hpFill = UiKit.Bar(panel.transform, "HpBar", new Vector2(0f, 1f), new Vector2(66f, -20f), new Vector2(300f, 36f), UiKit.HpColor, out _);
-            hpText = UiKit.Number(panel.transform, "", UiKit.TextColor, TextAnchor.MiddleLeft);
-            UiKit.Place(hpText.rectTransform, new Vector2(0f, 1f), new Vector2(380f, -38f), new Vector2(110f, 44f), new Vector2(0f, 0.5f));
+            var top = Vector2.up;
+            var status = UiKit.Rect(hud, "Status");
+            UiKit.Place(status, top, new Vector2(32f, -20f), new Vector2(364f, 112f));
+            var setting = UiKit.Picture(status, "GarnetSetting", Resources.Load<Sprite>("UI/VitalitySetting"), Color.white, false);
+            UiKit.Place(setting.rectTransform, top, new Vector2(0f, -8f), new Vector2(368f, 68f));
+            var garnet = Resources.Load<Sprite>("UI/VitalityGarnet");
+            recentDamage = GarnetFill(setting.rectTransform, "RecentDamage", Lighting.WhitePixel, new Color32(255, 206, 137, 255));
+            hpFill = GarnetFill(setting.rectTransform, "HpBar", garnet, Color.white);
+            hpFill.fillAmount = recentDamage.fillAmount = 0f;
+            hpText = UiKit.Number(status, "", UiKit.TextColor, TextAnchor.MiddleLeft);
+            UiKit.Place(hpText.rectTransform, top, new Vector2(76f, -1f), new Vector2(280f, 42f));
 
-            var gem = UiKit.Picture(panel.transform, "Gem", PixelIcons.Get(PixelIcons.Icon.Gem), Color.white);
-            UiKit.Place(gem.rectTransform, new Vector2(0f, 1f), new Vector2(38f, -88f), new Vector2(32f, 32f), new Vector2(0.5f, 0.5f));
-            expFill = UiKit.Bar(panel.transform, "ExpBar", new Vector2(0f, 1f), new Vector2(66f, -76f), new Vector2(300f, 26f), UiKit.ExpColor, out _);
-            levelText = UiKit.Number(panel.transform, "", UiKit.Accent, TextAnchor.MiddleLeft);
-            UiKit.Place(levelText.rectTransform, new Vector2(0f, 1f), new Vector2(380f, -88f), new Vector2(110f, 44f), new Vector2(0f, 0.5f));
+            var gem = UiKit.Picture(status, "Gem", PixelIcons.Get(PixelIcons.Icon.Gem), Color.white);
+            UiKit.Place(gem.rectTransform, top, new Vector2(0f, -81f), new Vector2(20f, 20f));
+            levelText = UiKit.Label(status, "", UiKit.Small, UiKit.TextColor, TextAnchor.MiddleLeft);
+            UiKit.Place(levelText.rectTransform, top, new Vector2(30f, -72f), new Vector2(112f, 38f));
+            expFill = BuildGauge(status, "ExpBar", new Vector2(144f, -86f), new Vector2(216f, 9f), UiKit.ExpColor);
+        }
+
+        private static Image GarnetFill(RectTransform setting, string name, Sprite sprite, Color tint)
+        {
+            var image = UiKit.Picture(setting, name, sprite, tint, false);
+            UiKit.Place(image.rectTransform, Vector2.up, new Vector2(64f, -38f), new Vector2(280f, 14f));
+            image.type = Image.Type.Filled;
+            image.fillMethod = Image.FillMethod.Horizontal;
+            image.fillOrigin = (int)Image.OriginHorizontal.Left;
+            return image;
+        }
+
+        private static RectTransform BuildGauge(Transform parent, string name, Vector2 position, Vector2 size, Color color)
+        {
+            var track = UiKit.Rect(parent, name);
+            UiKit.Place(track, Vector2.up, position, size);
+            var back = track.gameObject.AddComponent<SlantedGauge>();
+            back.color = new Color32(27, 26, 34, 232);
+            back.raycastTarget = false;
+            var fill = UiKit.Rect(track, "Fill");
+            UiKit.Stretch(fill);
+            var ink = fill.gameObject.AddComponent<SlantedGauge>();
+            ink.color = color;
+            ink.raycastTarget = false;
+            return fill;
         }
 
         private void RefreshHp(float hp, float max)
         {
             if (hpFill == null) return;
-            hpFill.anchorMax = new Vector2(Mathf.Clamp01(hp / Mathf.Max(0.01f, max)), 1f);
+            float fraction = Mathf.Clamp01(hp / Mathf.Max(0.01f, max));
+            if (fraction < hpFill.fillAmount) damageHold = 0.25f;
+            else if (fraction > hpFill.fillAmount) recentDamage.fillAmount = fraction;
+            hpFill.fillAmount = fraction;
+            recentDamage.enabled = recentDamage.fillAmount > fraction;
             hpText.text = $"{Mathf.CeilToInt(hp)}/{Mathf.CeilToInt(max)}";
         }
 
@@ -222,14 +260,15 @@ namespace Drop
 
         private void BuildTimer()
         {
-            var panel = UiKit.Panel(hud, "Timer");
-            UiKit.Place(panel.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -16f), new Vector2(420f, 124f));
-            var icon = UiKit.Picture(panel.transform, "Hourglass", PixelIcons.Get(PixelIcons.Icon.Hourglass), Color.white);
-            UiKit.Place(icon.rectTransform, new Vector2(0f, 1f), new Vector2(64f, -44f), new Vector2(36f, 36f), new Vector2(0.5f, 0.5f));
-            timerText = UiKit.Heading(panel.transform, "10:00", UiKit.HeadingSize, UiKit.TextColor, TextAnchor.MiddleCenter);
-            UiKit.Place(timerText.rectTransform, new Vector2(0.5f, 1f), new Vector2(20f, -44f), new Vector2(260f, 72f), new Vector2(0.5f, 0.5f));
-            killsText = UiKit.Number(panel.transform, "", UiKit.SubText, TextAnchor.MiddleCenter);
-            UiKit.Place(killsText.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, 26f), new Vector2(400f, 44f), new Vector2(0.5f, 0.5f));
+            var top = new Vector2(0.5f, 1f);
+            var timer = UiKit.Rect(hud, "Timer");
+            UiKit.Place(timer, top, new Vector2(0f, -14f), new Vector2(420f, 116f));
+            var icon = UiKit.Picture(timer, "Hourglass", PixelIcons.Get(PixelIcons.Icon.Hourglass), Color.white);
+            UiKit.Place(icon.rectTransform, top, Vector2.zero, new Vector2(24f, 24f));
+            timerText = UiKit.Heading(timer, "10:00", UiKit.HeadingSize, UiKit.TextColor, TextAnchor.MiddleCenter);
+            UiKit.Place(timerText.rectTransform, top, new Vector2(0f, -18f), new Vector2(280f, 70f));
+            killsText = UiKit.Label(timer, "", UiKit.Small, UiKit.SubText, TextAnchor.MiddleCenter);
+            UiKit.Place(killsText.rectTransform, top, new Vector2(0f, -86f), new Vector2(420f, 36f));
         }
 
         // ---------- 装備欄(拾った装備を左下に並べる) ----------
@@ -261,7 +300,7 @@ namespace Drop
                 var band = UiKit.Picture(back.transform, "Rarity", Lighting.WhitePixel, ItemRarityColors.Get(info.Rarity), false);
                 UiKit.Place(band.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, 6f), new Vector2(48f, 4f), new Vector2(0.5f, 0f));
                 var icon = UiKit.Picture(back.transform, "Icon", info.Icon, Color.white);
-                UiKit.Stretch(icon.rectTransform, 12f);
+                UiKit.Stretch(icon.rectTransform, 10f);
                 var count = UiKit.Number(back.transform, "", UiKit.TextColor, TextAnchor.LowerRight);
                 UiKit.Place(count.rectTransform, new Vector2(1f, 0f), new Vector2(0f, -4f), new Vector2(60f, 36f), new Vector2(1f, 0f));
                 slot = new GearSlot { Root = back.rectTransform, Count = count };
@@ -303,8 +342,8 @@ namespace Drop
                 UiKit.Place(root.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, 110f + i * 100f), new Vector2(800f, 92f), new Vector2(0.5f, 0f));
                 var crown = UiKit.Picture(root.transform, "Crown", PixelIcons.Get(PixelIcons.Icon.Crown), Color.white);
                 UiKit.Place(crown.rectTransform, new Vector2(0f, 0.5f), new Vector2(42f, 0f), new Vector2(36f, 36f), new Vector2(0.5f, 0.5f));
-                var name = UiKit.Label(root.transform, "", UiKit.Body, UiKit.Accent, TextAnchor.UpperLeft);
-                UiKit.Place(name.rectTransform, new Vector2(0f, 1f), new Vector2(80f, -6f), new Vector2(700f, 44f), new Vector2(0f, 1f));
+                var name = UiKit.Label(root.transform, "", UiKit.Body, UiKit.Accent, TextAnchor.MiddleLeft);
+                UiKit.Place(name.rectTransform, new Vector2(0f, 1f), new Vector2(80f, -3f), new Vector2(700f, 48f), new Vector2(0f, 1f));
                 var fill = UiKit.Bar(root.transform, "Bar", new Vector2(0f, 0f), new Vector2(80f, 14f), new Vector2(692f, 26f), UiKit.Blood, out _);
                 root.gameObject.SetActive(false);
                 bossBars.Add(new BossBar { Root = root.gameObject, Fill = fill, Name = name });
@@ -333,6 +372,10 @@ namespace Drop
                 bossBars[i].Root.SetActive(fighting);
                 if (fighting)
                 {
+                    // 右下の取得通知とボス名が同じ帯を使うため、狭い画面だけ左へ寄せる
+                    var bar = (RectTransform)bossBars[i].Root.transform;
+                    float x = Mathf.Min(0f, (hud.rect.width - bar.rect.width) * 0.5f - pickupToast.RightInset - 12f);
+                    bar.anchoredPosition = new Vector2(x, bar.anchoredPosition.y);
                     bossBars[i].Fill.anchorMax = new Vector2(Mathf.Clamp01(bossStats.HP / Mathf.Max(0.01f, bossStats.MaxHP)), 1f);
                     bossBars[i].Name.text = lair.DisplayName;
                 }
@@ -427,24 +470,16 @@ namespace Drop
 
         private void UpdateEffects()
         {
+            if (recentDamage.enabled)
+            {
+                if (damageHold > 0f) damageHold -= Time.deltaTime;
+                else recentDamage.fillAmount = Mathf.MoveTowards(recentDamage.fillAmount, hpFill.fillAmount, Time.deltaTime * 1.5f);
+                recentDamage.enabled = recentDamage.fillAmount > hpFill.fillAmount;
+            }
             hurtTimer = Mathf.Max(0f, hurtTimer - Time.unscaledDeltaTime);
             float lowHp = stats.IsDead ? 0f : Mathf.InverseLerp(0.35f, 0.1f, stats.HP / Mathf.Max(0.01f, stats.MaxHP));
             float pulse = lowHp * (0.35f + 0.25f * Mathf.Sin(Time.unscaledTime * 5f));
             hurtFlash.color = new Color(0.7f, 0.04f, 0.08f, Mathf.Max(hurtTimer / 0.45f * 0.36f, pulse * 0.6f));
-            if (hint != null)
-            {
-                float t = Time.timeSinceLevelLoad;
-                hint.alpha = Time.timeScale <= 0f ? 0f : t < hintSeconds ? 1f : Mathf.Clamp01(1f - (t - hintSeconds));
-            }
-        }
-
-        private void BuildHint()
-        {
-            var panel = UiKit.Panel(hud, "Hint");
-            UiKit.Place(panel.rectTransform, new Vector2(0f, 0f), new Vector2(16f, 100f), new Vector2(1180f, 60f));
-            hint = panel.gameObject.AddComponent<CanvasGroup>();
-            var text = UiKit.Label(panel.transform, "A / D  Move      Space  Jump      Space in midair  Drop Kick      Esc  Pause", UiKit.Small, UiKit.TextColor, TextAnchor.MiddleCenter);
-            UiKit.Stretch(text.rectTransform);
         }
 
         // ---------- ポーズ ----------
@@ -526,25 +561,23 @@ namespace Drop
 
         private void HandleState(SurvivalState state)
         {
-            if (state == SurvivalState.BossClear || state == SurvivalState.TimeClear) StartCoroutine(ShowResult(state, 1.4f));
+            if (state == SurvivalState.BossClear || state == SurvivalState.TimeClear) StartCoroutine(ShowResult(state));
         }
 
         private void HandlePlayerDied()
         {
-            if (director.State == SurvivalState.Playing || director.State == SurvivalState.GameOver) StartCoroutine(ShowResult(SurvivalState.GameOver, 1.8f));
+            if (director.State == SurvivalState.Playing || director.State == SurvivalState.GameOver) StartCoroutine(ShowResult(SurvivalState.GameOver));
         }
 
-        private IEnumerator ShowResult(SurvivalState state, float delay)
+        private IEnumerator ShowResult(SurvivalState state)
         {
             if (resultShown) yield break;
             resultShown = true;
             if (paused) Resume();
             GameAudio.PlayMusic(MusicTrack.None);
             GameAudio.Play(state == SurvivalState.GameOver ? Sfx.GameOver : Sfx.Clear);
-            if (state == SurvivalState.BossClear) ShowBanner("The Archmages Have Fallen", "Not a single spell was cast", UiKit.Accent);
-            else if (state == SurvivalState.TimeClear) ShowBanner("You Endured", "The hourglass is spent, and you still stand", UiKit.Accent);
-            yield return new WaitForSecondsRealtime(delay);
-
+            hud.gameObject.SetActive(false);
+            pickupToast.SetVisible(false);
             var data = new MenuScreens.ResultData
             {
                 Seconds = director.Elapsed,
@@ -572,6 +605,13 @@ namespace Drop
                     data.TitleColor = UiKit.DangerColor;
                     data.Rank = data.Seconds >= 300f ? "C" : "D";
                     break;
+            }
+            yield return EndingPresentation.Play(menus, state);
+            if (state != SurvivalState.GameOver)
+            {
+                GameAudio.PlayMusic(MusicTrack.Title);
+                yield return EndingPresentation.Credits(menus);
+                GameAudio.PlayMusic(MusicTrack.None);
             }
             var first = MenuScreens.Result(menus, data, () => Leave(null), () => Leave(titleScene), out _);
             UiKit.Select(first);
