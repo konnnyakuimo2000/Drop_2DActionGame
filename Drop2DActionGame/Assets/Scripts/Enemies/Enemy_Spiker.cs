@@ -3,16 +3,20 @@ using UnityEngine;
 namespace Drop
 {
     // とげ型: 中距離を保ち、地面からとげを出す。出る前に半透明の予告が見える
+    // 見える範囲(sightRange)で、壁にさえぎられていないプレイヤーにだけ反応する。見失っても少しのあいだは覚えている
     // 攻撃パターン(ランダム): プレイヤーの移動先に1本 / 自分からプレイヤーへ波状に連続 / 足元を囲む3本
     [RequireComponent(typeof(Rigidbody2D), typeof(Stats))]
     public class Enemy_Spiker : MonoBehaviour
     {
         [SerializeField] private Vector2 cooldown = new Vector2(1.5f, 3f);
         [SerializeField] private Vector2 spikeSize = new Vector2(0.8f, 1.6f);
+        // 見える距離と、見失ってから探し続ける時間
+        [SerializeField] private float sightRange = 14f;
+        [SerializeField] private float memoryTime = 1.5f;
 
         private Rigidbody2D rb;
         private Stats stats;
-        private float timer, strafe;
+        private float timer, strafe, lostTimer;
 
         private void Awake()
         {
@@ -26,6 +30,12 @@ namespace Drop
         {
             var player = PlayerController.Current;
             if (player == null || stats.IsStunned) return;
+            // 見えないあいだは、その場で待つ
+            if (!Sees(player))
+            {
+                rb.linearVelocity = new Vector2(0f, rb.linearVelocity.y);
+                return;
+            }
 
             float dx = player.transform.position.x - transform.position.x;
             float dir = Mathf.Sign(dx);
@@ -49,6 +59,18 @@ namespace Drop
                     Spike(p.x - 1.5f, p.y, 0.7f); Spike(p.x, p.y, 0.7f); Spike(p.x + 1.5f, p.y, 0.7f);
                     break;
             }
+        }
+
+        // 近くて、間に壁がない。見失っても memoryTime のあいだは見えていることにする
+        private bool Sees(PlayerController player)
+        {
+            Vector2 from = transform.position, to = player.transform.position;
+            bool visible = Vector2.Distance(from, to) < sightRange;
+            if (visible)
+                foreach (var hit in Physics2D.LinecastAll(from, to))
+                    if (!hit.collider.isTrigger && hit.collider.GetComponentInParent<Stats>() == null) { visible = false; break; }
+            lostTimer = visible ? memoryTime : lostTimer - Time.fixedDeltaTime;
+            return lostTimer > 0f;
         }
 
         // x の地面から生える。from は地面を探し始める高さ

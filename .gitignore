@@ -138,3 +138,5 @@ crashlytics-build.properties
 
 # ML-Agents training environment (python venv, builds, results)
 /_ml/
+
+/Drop2DActionGame/ML/Logs/

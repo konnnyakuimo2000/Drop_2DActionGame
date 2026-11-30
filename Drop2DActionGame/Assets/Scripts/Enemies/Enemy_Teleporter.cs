@@ -7,6 +7,9 @@ namespace Drop
     [RequireComponent(typeof(Rigidbody2D), typeof(Stats), typeof(Collider2D))]
     public class Enemy_Teleporter : MonoBehaviour
     {
+        // 見える距離(壁にさえぎられると見えない。見失っても少しのあいだは覚えている)
+        [SerializeField] private float sightRange = 16f;
+        private float lostTimer;
         [SerializeField] private float visibleTime = 2.5f;
         [SerializeField] private float vanishTime = 0.9f;
         [SerializeField] private float dropHeight = 5f;
@@ -38,6 +41,11 @@ namespace Drop
         {
             var player = PlayerController.Current;
             if (player == null || stats.IsStunned) return;
+            if (!vanished && !falling && !Enemy_Hazard.Sees(transform.position, player.transform.position, sightRange, false, 1.5f, ref lostTimer))
+            {
+                rb.linearVelocity = new Vector2(0f, rb.linearVelocity.y);
+                return;
+            }
 
             if (vanished)
             {

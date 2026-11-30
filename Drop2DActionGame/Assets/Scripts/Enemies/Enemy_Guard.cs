@@ -9,6 +9,9 @@ namespace Drop
     {
         private enum State { Approach, Guard, Counter, Recover }
 
+        // 見える距離(壁にさえぎられると見えない。見失っても少しのあいだは覚えている)
+        [SerializeField] private float sightRange = 14f;
+        private float lostTimer;
         [SerializeField] private float guardRange = 3.5f;
         [SerializeField] private float guardTime = 0.9f;
         [SerializeField] private float counterTime = 0.4f;
@@ -43,6 +46,11 @@ namespace Drop
         {
             var player = PlayerController.Current;
             if (player == null || stats.IsStunned) return;
+            if (!Enemy_Hazard.Sees(transform.position, player.transform.position, sightRange, true, 1.5f, ref lostTimer))
+            {
+                rb.linearVelocity = new Vector2(0f, rb.linearVelocity.y);
+                return;
+            }
 
             float dx = player.transform.position.x - transform.position.x;
             float dir = Mathf.Sign(dx);

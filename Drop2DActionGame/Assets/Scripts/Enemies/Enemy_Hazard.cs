@@ -67,6 +67,17 @@ namespace Drop
             return false;
         }
 
+        // 見えているか: range 以内で、間に地形がない(needLine のとき)。見失っても memory 秒のあいだは見えているとする(lost は呼び出し側が持つ)
+        public static bool Sees(Vector2 from, Vector2 to, float range, bool needLine, float memory, ref float lost)
+        {
+            bool visible = Vector2.Distance(from, to) < range;
+            if (visible && needLine)
+                foreach (var hit in Physics2D.LinecastAll(from, to))
+                    if (!hit.collider.isTrigger && hit.collider.GetComponentInParent<Stats>() == null) { visible = false; break; }
+            lost = visible ? memory : lost - Time.fixedDeltaTime;
+            return lost > 0f;
+        }
+
         // プレイヤーが落下蹴り中で、このまま敵に当たるか。当たるなら避ける向き(-1 / 1)を返す
         // 蹴りは斜め下へ一直線。着地点の近くで、蹴りの進路上に敵がいれば危険
         public static bool DiveThreat(Vector2 enemy, Vector2 player, Vector2 playerVelocity, out float escapeDir)

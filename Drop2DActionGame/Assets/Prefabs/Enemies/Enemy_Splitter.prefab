@@ -13,6 +13,8 @@ GameObject:
   - component: {fileID: 433377191907764915}
   - component: {fileID: 4936484796448267683}
   - component: {fileID: 5116366017235666362}
+  - component: {fileID: 7700000000000001}
+  - component: {fileID: 7700000000000002}
   m_Layer: 7
   m_Name: Enemy_Splitter
   m_TagString: Untagged
@@ -328,3 +330,34 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Drop.Hitbox
   knockbackHorizontal: 7
   knockbackUp: 7
+--- !u!114 &7700000000000001
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3946633542285451792}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d4da8cc3734d4c7f9dad0faf6de97813, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Drop.Enemy_TerrainAssist
+  maxStep: 3.2
+  maxJumpSpeed: 17
+--- !u!114 &7700000000000002
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3946633542285451792}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d168d683b586402fafb4e48030ef3ab2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Drop.Enemy_PathChase
+  sightRange: 22
+  stopDistance: 0.5
+  repathInterval: 0.4
+  maxJumpHeight: 3
+  maxGap: 3
