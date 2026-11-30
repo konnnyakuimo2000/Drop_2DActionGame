@@ -49,8 +49,9 @@ namespace Drop
             body.SetWords(HowToPlayText,
                 "<color=" + Gold + ">魔法の洞窟へ</color>\n" +
                 "誰もが魔法を使う世界で、ひとりの旅人が杖を持たずに洞窟へ潜る。頼れるのは鉄靴のドロップキック。砂時計が尽きるまで生き延びるか、洞窟の両端を支配する二人の大魔導士を倒そう。\n\n" +
-                "<color=" + Gold + ">操作</color>\nA / D　移動　　　Space　ジャンプ　　　Esc　一時停止\n" +
-                "空中でSpaceを押すとドロップキック。急降下中は無敵になり、敵を蹴ると再び跳べる。地面を蹴れば岩を砕ける。\n\n" +
+                "<color=" + Gold + ">操作</color>\nA / D　移動　　　Space　ジャンプ　　　Shift　ジャンプ台　　　Esc　一時停止\n" +
+                "空中でSpaceを押すとドロップキック。急降下中は無敵になり、敵を蹴ると再び跳べる。地面を蹴れば岩を砕ける。\n" +
+                "Shiftで、向いている方向の足元にジャンプ台を置ける。踏むと高く跳ね上がる。しばらく待たないと次は置けず、置ける数にも限りがある。\n\n" +
                 "<color=" + Gold + ">探索の心得</color>\n魂のかけらを集め、レベルが上がったら強化をひとつ選ぼう。靴や帯、お守りの光はレア度を示す。時間がたつほど洞窟は危険になる。");
             body.horizontalOverflow = HorizontalWrapMode.Wrap;
             body.verticalOverflow = VerticalWrapMode.Truncate;
@@ -71,9 +72,11 @@ namespace Drop
             "Your only weapon is an iron-shod drop kick. Outlast the hourglass, " +
             "or kick down the two Archmages who rule the ends of the cavern.\n\n" +
             "<color=" + Gold + ">Controls</color>\n" +
-            "A / D  Move        Space  Jump        Esc  Pause\n" +
+            "A / D  Move        Space  Jump        Shift  Jump Pad        Esc  Pause\n" +
             "Space in midair  Drop Kick. You cannot be harmed while diving, " +
-            "and striking a foe lets you leap again. Kick the ground to break the rock.\n\n" +
+            "and striking a foe lets you leap again. Kick the ground to break the rock.\n" +
+            "Shift  Place a jump pad on the ground ahead of you. Step on it to spring high. " +
+            "It needs a moment to recharge, and only a few can stand at once.\n\n" +
             "<color=" + Gold + ">Counsel</color>\n" +
             "Gather soul shards to rise in level, and choose one boon each time. " +
             "Claim boots, belts and charms. Their glow reveals their rarity. " +

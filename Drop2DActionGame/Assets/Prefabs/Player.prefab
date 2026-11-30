@@ -105,6 +105,7 @@ GameObject:
   - component: {fileID: 8893370924273412489}
   - component: {fileID: 3366131883585198402}
   - component: {fileID: 8227717506453996084}
+  - component: {fileID: 7700000000000010}
   m_Layer: 6
   m_Name: Player
   m_TagString: Untagged
@@ -430,3 +431,20 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Drop.Hitbox
   knockbackHorizontal: 8
   knockbackUp: 6
+--- !u!114 &7700000000000010
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2456327934460931045}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 85c4787126b64c0ea9648a70cb028d90, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Drop.JumpPadLauncher
+  padPrefab: {fileID: 3178848324642328881, guid: f87e10418e7eb4385aaa08cdf3ca9be7, type: 3}
+  cooldown: 2.5
+  maxPads: 3
+  padLifetime: 20
+  placeDistance: 1.6
