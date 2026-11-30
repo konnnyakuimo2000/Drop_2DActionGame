@@ -45,7 +45,7 @@ namespace Drop
         [Header("幅(マス)")]
         [SerializeField, Min(6)] private int safeHalfWidth = 12;
         [SerializeField, Min(20)] private int terrainWidth = 150;
-        [SerializeField, Min(16)] private int bossRoomWidth = 32;
+        [SerializeField, Min(16)] private int bossRoomWidth = 44;
         [Header("高さ(マス)")]
         [SerializeField] private int worldBottom = -44;
         [SerializeField] private int worldTop = 40;
@@ -55,16 +55,28 @@ namespace Drop
         // 足場どうしの高さの差。ジャンプの高さ(約 3.3)より低くする
         [SerializeField, Min(2)] private int jumpReach = 3;
         // 通り道の床から天井までの高さ(最小, 最大)。広めにして、動きやすくする
-        [SerializeField] private Vector2Int clearance = new Vector2Int(9, 14);
+        [SerializeField] private Vector2Int clearance = new Vector2Int(10, 15);
         // 床が高くなる所でも、通り道に残す高さの最小値(天井は、床にこれを足した高さより低くならない)
-        [SerializeField, Min(5)] private int minHeadroom = 8;
+        [SerializeField, Min(5)] private int minHeadroom = 10;
         [Header("洞窟")]
         [SerializeField] private Vector2Int chamberGap = new Vector2Int(14, 30);
-        [SerializeField] private Vector2Int chamberWidth = new Vector2Int(14, 26);
-        [SerializeField] private Vector2Int chamberHeight = new Vector2Int(11, 18);
-        [SerializeField, Range(0f, 1f)] private float tunnelChance = 0.6f;
-        [SerializeField, Range(0f, 1f)] private float pocketAmount = 0.3f;
-        [SerializeField, Range(0f, 1f)] private float stalactiteChance = 0.1f;
+        [SerializeField] private Vector2Int chamberWidth = new Vector2Int(24, 38);
+        [SerializeField] private Vector2Int chamberHeight = new Vector2Int(18, 28);
+        [SerializeField, Range(0f, 1f)] private float tunnelChance = 0.1f;
+        // 空洞の中に積む足場(浮島)の数(最小, 最大)。0 なら足場なし。少ないほど、広く開けた空洞になる
+        [SerializeField] private Vector2Int ledgeCount = new Vector2Int(1, 3);
+        // 浮島どうしの、横の間隔(マス。最小, 最大)。連ならないよう、あける
+        [SerializeField] private Vector2Int ledgeGap = new Vector2Int(4, 8);
+        // 浮島の長さ(マス。最小, 最大)。長いほど、乗りやすい
+        [SerializeField] private Vector2Int ledgeLength = new Vector2Int(8, 14);
+        // 浮島のまわり(上・下・横)に空けておく、岩のない幅(マス)。岩壁や、ほかの地面から離す
+        [SerializeField, Min(1)] private int ledgeClearance = 3;
+        // 浮島どうしの高さの差(最小, 最大)。大きく上下をつける(ジャンプ台で上がれるので、ジャンプの高さより大きくてよい)
+        [SerializeField] private Vector2Int ledgeRise = new Vector2Int(7, 10);
+        // ボスの巣の入口から、この幅(マス)手前までを、壊せない岩にする。巣のまわりを、壊れない壁で囲う
+        [SerializeField, Min(0)] private int bossWallMargin = 4;
+        [SerializeField, Range(0f, 1f)] private float pocketAmount = 0.05f;
+        [SerializeField, Range(0f, 1f)] private float stalactiteChance = 0.05f;
         [Header("見た目")]
         [SerializeField] private DecorSprites decor;
         [SerializeField, Min(0f)] private float decorDensity = 1f;
@@ -141,6 +153,9 @@ namespace Drop
         // 外枠(一番外側のマス)は壊れない。洞窟の外へ出られないように
         public bool IsDestructible(int x, int y) => solid != null && x > xMin && x < xMin + width - 1 && y > worldBottom && y < worldTop;
 
+        // 蹴りなどで壊せるか。ボスの巣(と、その入口の手前 bossWallMargin マス)は、床・天井・壁のすべてが壊れない
+        public bool IsBreakable(int x, int y) => IsDestructible(x, y) && Offset(x) < TerrainEnd - bossWallMargin;
+
         // center のまわり radius(マス)の岩を壊す。壊したマスの数を返す
         // 当たり判定はすぐ消え、見た目(CavePixelRenderer)とミニマップは少しあとに描き直される
         public int DestroyTerrain(Vector2 center, float radius)
@@ -154,7 +169,7 @@ namespace Drop
                 for (int x = x0; x <= x1; x++)
                 {
                     float dx = x + 0.5f - center.x, dy = y + 0.5f - center.y;
-                    if (dx * dx + dy * dy > r2 || !IsDestructible(x, y) || !IsSolid(x, y)) continue;
+                    if (dx * dx + dy * dy > r2 || !IsBreakable(x, y) || !IsSolid(x, y)) continue;
                     solid[Idx(x, y)] = false;
                     carveBuffer.Add(new Vector2Int(x, y));
                 }
@@ -227,6 +242,10 @@ namespace Drop
         // ---------- 通り道 ----------
 
         // 中央は高さ 0 の平ら。そこから外へ、上り下りの傾向を変えながら床の高さを決める。ボスの巣は平ら
+        // 床の高さ: 平地・坂・くぼみ(盆地)・丘・段々を、区間としてランダムにつなぐ(区間の長さは数十マス)
+        //  平地: 一定の高さが続く / 坂: 2〜4 マスごとに 1 段ずつ上がる(下がる)/ くぼみ: 坂で下り、底が平らで、坂で戻る
+        //  丘: 坂で上がり、てっぺんが平らで、坂で戻る / 段々: 2 段ずつ上がる(下がる)平らな踊り場の連なり
+        // 高低差が大きくなってよい(ジャンプ台があるため)。floorMin〜floorMax の外には出ない
         private void BuildFloors()
         {
             for (int o = 0; o < safeHalfWidth; o++)
@@ -236,26 +255,80 @@ namespace Drop
             }
             for (int dir = -1; dir <= 1; dir += 2)
             {
-                int f = 0, trend = 0, trendLeft = 0;
-                for (int o = safeHalfWidth; o < HalfWidth; o++)
+                int f = 0;
+                int o = safeHalfWidth;
+                // 入口の 4 マスは、平ら
+                for (; o < safeHalfWidth + 4; o++) floorY[Ci(Column(o, dir))] = f;
+
+                // 1 列分の床を書く。行き過ぎた高さは、範囲内にそろえる
+                void Put(int h)
                 {
-                    if (o < TerrainEnd && o >= safeHalfWidth + 4)
-                    {
-                        if (--trendLeft <= 0)
-                        {
-                            trend = rng.Next(-1, 2);
-                            trendLeft = rng.Next(10, 30);
-                        }
-                        double r = rng.NextDouble();
-                        int step = r < 0.3 ? trend : r < 0.36 ? trend * 2 : r < 0.42 ? rng.Next(-1, 2) : 0;
-                        step = Mathf.Clamp(step, -maxStep, maxStep);
-                        int next = Mathf.Clamp(f + step, floorMin, floorMax);
-                        // 上下の限界に着いたら、向きを変える
-                        if (next == floorMin || next == floorMax) trend = -Math.Sign(next);
-                        f = next;
-                    }
+                    if (o >= HalfWidth) return;
+                    f = Mathf.Clamp(h, floorMin, floorMax);
                     floorY[Ci(Column(o, dir))] = f;
+                    o++;
                 }
+                void Flat(int n) { for (int i = 0; i < n && o < TerrainEnd; i++) Put(f); }
+                // 坂: 幅 per マスごとに 1 段(向き sign)。段数 steps
+                void Ramp(int sign, int steps, int per)
+                {
+                    for (int k = 0; k < steps; k++)
+                    {
+                        int next = f + sign;
+                        if (next < floorMin || next > floorMax) break;
+                        for (int i = 0; i < per && o < TerrainEnd; i++) Put(i == 0 ? next : f);
+                    }
+                }
+
+                while (o < TerrainEnd)
+                {
+                    // 上限・下限に近いほど、戻る向きに選ぶ
+                    float mid = (floorMin + floorMax) * 0.5f;
+                    int towardMid = f < mid ? 1 : -1;
+                    int sign = rng.NextDouble() < 0.7 ? towardMid : -towardMid;
+                    int kind = rng.Next(6);
+                    switch (kind)
+                    {
+                        case 0: Flat(rng.Next(10, 26)); break;
+                        case 1: Flat(rng.Next(6, 14)); Ramp(sign, rng.Next(3, 9), rng.Next(2, 5)); break;
+                        case 2:
+                        {
+                            // くぼみ: 下って、底が平らで、上って戻る
+                            int depth = rng.Next(3, 8), per = rng.Next(2, 4);
+                            int start = f;
+                            Ramp(-1, depth, per);
+                            Flat(rng.Next(6, 15));
+                            Ramp(1, depth, per);
+                            if (f < start) Ramp(1, start - f, per);
+                            break;
+                        }
+                        case 3:
+                        {
+                            // 丘: 上って、てっぺんが平らで、下って戻る
+                            int height = rng.Next(3, 8), per = rng.Next(2, 4);
+                            int start = f;
+                            Ramp(1, height, per);
+                            Flat(rng.Next(6, 15));
+                            Ramp(-1, height, per);
+                            if (f > start) Ramp(-1, f - start, per);
+                            break;
+                        }
+                        case 4:
+                        {
+                            // 段々: 2 段ずつの踊り場
+                            int count = rng.Next(2, 5);
+                            for (int t = 0; t < count; t++)
+                            {
+                                Put(f + sign * 2);
+                                Flat(rng.Next(5, 10));
+                            }
+                            break;
+                        }
+                        default: Flat(rng.Next(8, 20)); Ramp(sign, rng.Next(2, 5), rng.Next(3, 5)); break;
+                    }
+                }
+                // ボスの巣は、平らにする
+                for (; o < HalfWidth; o++) floorY[Ci(Column(o, dir))] = f;
             }
         }
 
@@ -267,7 +340,7 @@ namespace Drop
                 int o = Offset(x);
                 int room;
                 if (o < safeHalfWidth) room = 10;
-                else if (o >= TerrainEnd) room = 16;
+                else if (o >= TerrainEnd) room = 22; // ボスの巣は、広く高く
                 else room = Mathf.RoundToInt(Mathf.Lerp(clearance.x, clearance.y, Mathf.PerlinNoise(x * 0.07f + noiseOffset, 0.37f)));
                 ceilY[Ci(x)] = floorY[Ci(x)] + room;
             }
@@ -340,13 +413,14 @@ namespace Drop
             topX = 0;
             topLen = 0;
             int lo = c.CenterX - c.Half + 2, hi = c.CenterX + c.Half - 2;
-            int len = rng.Next(3, 6);
+            int len = rng.Next(ledgeLength.x, ledgeLength.y + 1);
             int lx = c.CenterX - len / 2 + rng.Next(-2, 3);
             // 最初の足場は、すぐ横の床から跳べる高さにする
-            int y = MaxFloor(lx - 1, lx + len) + jumpReach;
+            int y = MaxFloor(lx - 1, lx + len) + rng.Next(ledgeRise.x, ledgeRise.y + 1);
             bool right = rng.Next(2) == 0;
             int top = int.MinValue;
-            for (int k = 0; k < 8; k++)
+            int steps = rng.Next(ledgeCount.x, ledgeCount.y + 1);
+            for (int k = 0; k < steps; k++)
             {
                 if (!LedgeFits(lx, len, y)) break;
                 for (int i = 0; i < len; i++) SetSolid(lx + i, y);
@@ -355,8 +429,8 @@ namespace Drop
                 topLen = len;
 
                 // 次の足場は、今の足場のすぐ横の 3 マス上
-                int nextLen = rng.Next(3, 6);
-                int gap = rng.Next(0, 2);
+                int nextLen = rng.Next(ledgeLength.x, ledgeLength.y + 1);
+                int gap = rng.Next(ledgeGap.x, ledgeGap.y + 1);
                 int nx = right ? lx + len + gap : lx - gap - nextLen;
                 if (nx < lo || nx + nextLen - 1 > hi)
                 {
@@ -366,7 +440,7 @@ namespace Drop
                 }
                 lx = nx;
                 len = nextLen;
-                y += jumpReach;
+                y += rng.Next(ledgeRise.x, ledgeRise.y + 1);
                 right = !right;
             }
             return top;
@@ -383,6 +457,10 @@ namespace Drop
                 if (ceilY[ci] < y + 5) return false;
                 if (!IsAir(x, y + 1) || !IsAir(x, y + 2)) return false;
             }
+            // まわり(上下左右 ledgeClearance マス)に、岩や、ほかの地面がない
+            for (int x = lx - ledgeClearance; x < lx + len + ledgeClearance; x++)
+                for (int yy = y - ledgeClearance; yy <= y + ledgeClearance; yy++)
+                    if (!IsAir(x, yy)) return false;
             return true;
         }
 
@@ -570,6 +648,7 @@ namespace Drop
                 Solid = (bool[])solid.Clone(),
                 SafeHalfWidth = safeHalfWidth,
                 TerrainEnd = TerrainEnd,
+                BedrockFrom = TerrainEnd - bossWallMargin,
                 Seed = Seed,
                 Palettes = palettes,
                 Keys = patternKeys,
@@ -634,7 +713,7 @@ namespace Drop
                 // ボスの巣の入口に骨のトーテム
                 if (o == TerrainEnd - 2)
                 {
-                    Place(decor.skullTotem, cx, floor + 1, false, true, new Color(1f, 0.25f, 0.2f), 3.5f, 0.9f);
+                    Place(decor.skullTotem, cx, floor + 1, false, true, new Color(0.75f, 0.7f, 1f), 3.5f, 0.9f);
                     continue;
                 }
 

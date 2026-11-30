@@ -32,6 +32,8 @@ namespace Drop
         [Serializable]
         public class EnemyScaling
         {
+            // 敵の体の大きさの倍率(見た目と当たり判定。大きいほど、蹴りが当たりやすい)
+            public float sizeScale = 1.25f;
             public float hpMultiplier = 1f;
             public float hpPerMinute = 0.4f;
             public float hpPerMinuteSq = 0.03f;
@@ -54,6 +56,8 @@ namespace Drop
             public float attack = 1f;
             public float speed = 1f;
             public float exp = 1f;
+            // 体の大きさの倍率(scaling.sizeScale に、さらに掛ける)。小さい敵は大きく、大きい敵は小さめにして、見た目の差をなだらかにする
+            public float size = 1f;
             // 同時にいる数の上限。0 なら上限なし(重い敵を出しすぎないため)
             public int maxAlive;
         }

@@ -144,7 +144,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Drop.Enemy_Boss
   bossHP: 30
-  bodyScale: 2
+  bodyScale: 2.4
 --- !u!1 &7827225730476652352
 GameObject:
   m_ObjectHideFlags: 0

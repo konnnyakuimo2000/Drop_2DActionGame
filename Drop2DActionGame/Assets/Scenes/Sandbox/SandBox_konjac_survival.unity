@@ -831,20 +831,20 @@ MonoBehaviour:
   seed: 0
   safeHalfWidth: 12
   terrainWidth: 150
-  bossRoomWidth: 32
+  bossRoomWidth: 44
   worldBottom: -44
   worldTop: 40
   floorMin: -26
   floorMax: 14
   maxStep: 2
   jumpReach: 3
-  clearance: {x: 9, y: 14}
+  clearance: {x: 10, y: 15}
   chamberGap: {x: 14, y: 30}
-  chamberWidth: {x: 14, y: 26}
-  chamberHeight: {x: 11, y: 18}
-  tunnelChance: 0.6
-  pocketAmount: 0.3
-  stalactiteChance: 0.1
+  chamberWidth: {x: 24, y: 38}
+  chamberHeight: {x: 18, y: 28}
+  tunnelChance: 0.1
+  pocketAmount: 0.05
+  stalactiteChance: 0.05
   decor:
     crystalBlue: {fileID: 21300000, guid: f7fd5909d64a6064297b89b210768a44, type: 3}
     crystalAmber: {fileID: 21300000, guid: 23b29c3a37ce41f439da6d3c1db59014, type: 3}

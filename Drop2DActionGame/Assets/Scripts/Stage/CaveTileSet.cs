@@ -57,7 +57,8 @@ namespace Drop
                 case Biome.FungalLair:
                     return Make("2a2040", "48385f", "725c99", "8a5ac8", "d8a8ff", "c47ae8");
                 case Biome.EmberLair:
-                    return Make("3e1616", "6c2a24", "a04236", "c8462e", "ff7a4a", "ffd86a");
+                    // 熾火の巣: 赤を使わず、黒い石と金色にする(溶岩が見えやすくなるように)
+                    return Make("1b1c26", "2d2f40", "4a4d66", "5b5f7e", "a9aed0", "ffd86a");
                 default:
                     return Make("2e3448", "535b78", "8a94b4", "9aa4bc", "d8e0f0", "ffcf5a");
             }

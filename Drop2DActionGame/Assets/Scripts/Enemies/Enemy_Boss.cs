@@ -16,10 +16,12 @@ namespace Drop
     public class Enemy_Boss : MonoBehaviour
     {
         [SerializeField] private float bossHP = 30f;
-        [SerializeField] private float bodyScale = 2f;
+        [SerializeField] private float bodyScale = 2.4f;
         [SerializeField] private BossStyle style = BossStyle.Auto;
         // 氷の型が保つ距離(最小, 最大)
         [SerializeField] private Vector2 keepRange = new Vector2(6f, 10f);
+        // 攻撃の範囲(幅・間隔・散らばり)にかける倍率。1 より小さいと、避けやすい
+        [SerializeField, Range(0.4f, 1.2f)] private float attackRange = 0.85f;
 
         private static readonly Color IceColor = new Color(0.55f, 0.85f, 1f);
         private static readonly Color FireColor = new Color(1f, 0.4f, 0.12f);
@@ -53,6 +55,7 @@ namespace Drop
         private float Ratio => stats.HP / stats.MaxHP;
         private float Rage => !ice && phase == 3 ? 1.4f : 1f;
         private Color Theme => ice ? IceColor : FireColor;
+        private float R => attackRange;
 
         private void Awake()
         {
@@ -271,7 +274,7 @@ namespace Drop
             Enemy_Fx.MagicCircle(new Vector2(x, gy), Enemy_Fx.Shape.Sigil, size.x * 0.95f, telegraph + lifetime, new Color(1f, 0.7f, 0.3f, 0.8f));
             Enemy_Hazard.Spawn(new Vector2(x, gy + size.y * 0.5f), size, color, stats.Attack, Vector2.zero, lifetime, telegraph, false, Enemy_Fx.Shape.Flame);
             // 柱が消えたあとも、地面が赤熱して残る
-            Enemy_Fx.Scorch(new Vector2(x, gy), size.x * 1.5f, 1.8f, telegraph);
+            Enemy_Fx.Scorch(new Vector2(x, gy), size.x * 2.4f, 2.2f, telegraph);
         }
 
         // 左右へ地を走る衝撃波(光の玉)
@@ -287,6 +290,7 @@ namespace Drop
         private void Ring(float size, float telegraph)
         {
             Vector2 b = new Vector2(transform.position.x, col.bounds.min.y);
+            size *= R;
             Vector2 area = new Vector2(size * 2f, size * 0.8f);
             Enemy_Fx.Zone(b, area, telegraph, FireColor);
             Enemy_Fx.MagicCircle(b, Enemy_Fx.Shape.Sigil, size, telegraph + 0.45f, new Color(1f, 0.7f, 0.3f, 0.85f));
@@ -301,7 +305,7 @@ namespace Drop
 
         private void Eruptions(float centerX, int n)
         {
-            for (int i = -n; i <= n; i++) Pillar(centerX + i * 2f, new Vector2(1.5f, 5f), FireColor, 0.6f + Mathf.Abs(i) * 0.1f);
+            for (int i = -n; i <= n; i++) Pillar(centerX + i * 2f * R, new Vector2(1.5f * R, 5f), FireColor, 0.6f + Mathf.Abs(i) * 0.1f);
         }
 
         // ================= 氷の技 =================
@@ -325,7 +329,7 @@ namespace Drop
             yield return Telegraph(IceColor, 0.4f);
             for (int i = 0; i < count; i++)
             {
-                float x = PlayerPos.x + PlayerVel.x * 0.5f + (i == 0 ? 0f : Random.Range(-6f, 6f));
+                float x = PlayerPos.x + PlayerVel.x * 0.5f + (i == 0 ? 0f : Random.Range(-6f, 6f) * R);
                 float gy = GroundY(x);
                 Enemy_Fx.Zone(new Vector2(x, gy), new Vector2(0.9f, 0.5f), 0.9f, IceColor);
                 Enemy_Hazard.Spawn(new Vector2(x, gy + 9f), new Vector2(0.55f, 1.6f), IceColor, stats.Attack, new Vector2(0f, -17f), 1.5f, 0.9f, true, Enemy_Fx.Shape.Diamond);
@@ -341,7 +345,7 @@ namespace Drop
             float dir = DirToPlayer, x = transform.position.x;
             int n = phase == 1 ? 6 : 9;
             for (int i = 1; i <= n; i++)
-                Thorn(x + dir * i * 2.2f, new Vector2(1f, 2.5f), IceColor, 0.6f + i * 0.12f, i * 0.12f);
+                Thorn(x + dir * i * 2.2f * R, new Vector2(1f * R, 2.5f), IceColor, 0.6f + i * 0.12f, i * 0.12f);
             yield return Hold(0.6f + n * 0.12f + 0.8f);
         }
 
@@ -351,10 +355,10 @@ namespace Drop
             yield return Telegraph(new Color(0.6f, 0.8f, 1f), 0.5f);
             Vector2 p = PlayerPos;
             float dir = DirToPlayer;
-            foreach (float off in new[] { -dir * 3.5f, dir * 3.5f })
+            foreach (float off in new[] { -dir * 3.5f * R, dir * 3.5f * R })
             {
                 float x = p.x + off, gy = GroundY(x);
-                Vector2 size = new Vector2(1.3f, 3.2f);
+                Vector2 size = new Vector2(1.3f * R, 3.2f);
                 Enemy_Fx.Zone(new Vector2(x, gy), size, 0.8f, IceColor);
                 Enemy_Fx.MagicCircle(new Vector2(x, gy), Enemy_Fx.Shape.Snow, 1.4f, 3.8f, new Color(0.7f, 0.92f, 1f, 0.8f));
                 Enemy_Hazard.Spawn(new Vector2(x, gy + size.y * 0.5f), size, IceColor, stats.Attack, Vector2.zero, 3f, 0.8f, false, Enemy_Fx.Shape.Spike);
@@ -368,7 +372,7 @@ namespace Drop
             yield return Telegraph(Color.white, 0.6f);
             for (int i = 0; i < 18; i++)
             {
-                float x = PlayerPos.x + PlayerVel.x * 0.4f + Random.Range(-7f, 7f);
+                float x = PlayerPos.x + PlayerVel.x * 0.4f + Random.Range(-7f, 7f) * R;
                 float gy = GroundY(x);
                 Enemy_Fx.Zone(new Vector2(x, gy), new Vector2(0.8f, 0.4f), 0.6f, IceColor);
                 Enemy_Hazard.Spawn(new Vector2(x, gy + 9f), new Vector2(0.5f, 1.4f), IceColor, stats.Attack, new Vector2(0f, -17f), 1.5f, 0.6f, true, Enemy_Fx.Shape.Diamond);
@@ -400,7 +404,7 @@ namespace Drop
                 float reach = col.bounds.extents.x + 1.1f;
                 if (GroundAhead(dir)) rb.linearVelocity = new Vector2(dir * 10f, rb.linearVelocity.y);
                 Vector2 center = new Vector2(transform.position.x + dir * reach, col.bounds.center.y);
-                Vector2 size = new Vector2(2.4f, col.bounds.size.y);
+                Vector2 size = new Vector2(2.4f * R, col.bounds.size.y);
                 Enemy_Fx.Zone(new Vector2(center.x, center.y - size.y * 0.5f), size, 0.12f, FireColor);
                 var slash = dir > 0f ? Enemy_Fx.Shape.SlashR : Enemy_Fx.Shape.SlashL;
                 Enemy_Hazard.Spawn(center, size * new Vector2(1f, 1.1f), Color.white, stats.Attack, Vector2.zero, 0.18f, 0.12f, false, slash);
@@ -426,7 +430,7 @@ namespace Drop
             float dir = DirToPlayer;
             float startX = transform.position.x;
             for (int i = 1; i <= 6; i++)
-                Enemy_Fx.Zone(new Vector2(startX + dir * i * 2.2f, col.bounds.min.y), new Vector2(1.6f, 0.4f), 0.6f / Rage, FireColor, i * 0.06f);
+                Enemy_Fx.Zone(new Vector2(startX + dir * i * 2.2f, col.bounds.min.y), new Vector2(1.6f * R, 0.4f), 0.6f / Rage, FireColor, i * 0.06f);
             yield return Telegraph(new Color(1f, 0.1f, 0.1f), 0.6f / Rage);
             float time = 1f, trail = 0f;
             sr.color = FireColor;
@@ -437,7 +441,7 @@ namespace Drop
                 if (trail <= 0f)
                 {
                     trail = 0.1f;
-                    Enemy_Hazard.Spawn(new Vector2(transform.position.x, col.bounds.min.y + 0.22f), new Vector2(1.6f, 0.5f), Color.white, stats.Attack, Vector2.zero, 2.4f, 0f, false, Enemy_Fx.Shape.Lava);
+                    Enemy_Hazard.Spawn(new Vector2(transform.position.x, col.bounds.min.y + 0.4f), new Vector2(2.6f * R, 0.9f), Color.white, stats.Attack, Vector2.zero, 2.6f, 0f, false, Enemy_Fx.Shape.Lava);
                 }
                 if (Time.frameCount % 2 == 0) Enemy_Fx.AfterImage(sr, new Color(1f, 0.5f, 0.2f, 0.5f));
                 time -= Time.fixedDeltaTime;
@@ -455,7 +459,7 @@ namespace Drop
         {
             float dx = PlayerPos.x - transform.position.x;
             float landX = transform.position.x + Mathf.Clamp(dx * 0.9f, -13f, 13f) * 0.9f;
-            Enemy_Fx.Zone(new Vector2(landX, GroundY(landX)), new Vector2(3f, 0.6f), 0.4f / Rage + 0.2f, FireColor);
+            Enemy_Fx.Zone(new Vector2(landX, GroundY(landX)), new Vector2(3f * R, 0.6f), 0.4f / Rage + 0.2f, FireColor);
             Enemy_Fx.MagicCircle(new Vector2(landX, GroundY(landX)), Enemy_Fx.Shape.Sigil, 2.2f, 1.2f, new Color(1f, 0.7f, 0.3f, 0.85f));
             yield return Telegraph(new Color(0.9f, 0.9f, 0.3f), 0.4f / Rage);
             dx = PlayerPos.x - transform.position.x;
@@ -472,7 +476,7 @@ namespace Drop
             Enemy_Fx.Pop(foot, Enemy_Fx.Shape.Ring, new Color(1f, 0.8f, 0.4f, 0.9f), 1.5f, 0.4f, 5f);
             foreach (float s in new[] { -1f, 1f })
                 for (int w = 0; w < 3; w++)
-                    Enemy_Hazard.Spawn(foot + new Vector2(s * (1.4f + w * 1.9f), 0.25f), new Vector2(2f, 0.55f), Color.white, stats.Attack, Vector2.zero, 2.8f, w * 0.15f, false, Enemy_Fx.Shape.Lava);
+                    Enemy_Hazard.Spawn(foot + new Vector2(s * (1.8f + w * 2.8f) * R, 0.4f), new Vector2(3.2f * R, 1f), Color.white, stats.Attack, Vector2.zero, 3.2f, w * 0.15f, false, Enemy_Fx.Shape.Lava);
             yield return Hold(0.7f);
         }
 

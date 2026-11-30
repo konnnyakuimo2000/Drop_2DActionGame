@@ -17,7 +17,7 @@ namespace Drop
         // 分裂した小さいスライムの体力
         [SerializeField, Min(0.1f)] private float childHP = 1f;
         // 分裂するたびに、体を小さくする倍率
-        [SerializeField, Min(0.1f)] private float childSize = 0.8f;
+        [SerializeField, Min(0.1f)] private float childSize = 0.9f;
 
         private Rigidbody2D rb;
         private Stats stats;
