@@ -1,0 +1,147 @@
+{
+  "_comment": "プレイヤーの腕前と敵の動きのモデル。ゲームの数値ではなく、シミュレータの見積もり。難易度の調整では、ふつうは変えない(変えるのは Difficulty.json)",
+  "dt": 0.5,
+  "contactRate": 0.12,
+  "recoverSeconds": 0.3,
+  "approachSeconds": 6,
+  "engageCap": 6,
+  "orbPickup": 0.95,
+  "orbitHitsPerSecond": 0.8,
+  "stageItems": 10,
+  "stageItemFindPerMinute": 0.8,
+  "boss": {
+    "attackRate": 0.55,
+    "dodge": 0.35
+  },
+  "profiles": {
+    "novice": {
+      "_comment": "初めて遊ぶ人。蹴りがあまり当たらず、よく被弾する。主には挑まない",
+      "kicksPerSecond": 0.8,
+      "hitChance": 0.5,
+      "evasion": 0.45,
+      "bossHitChance": 0.3,
+      "bossEvasion": 0.3,
+      "explore": 0.3,
+      "engageBossAtMinutes": [],
+      "upgradePriority": [
+        "MaxHP",
+        "Attack",
+        "DropKickSpeed",
+        "MoveSpeed",
+        "JumpPower",
+        "Luck",
+        "DropRate",
+        "PickupRange"
+      ]
+    },
+    "average": {
+      "_comment": "慣れてきた人。6 分と 8 分に主へ挑む",
+      "kicksPerSecond": 1.1,
+      "hitChance": 0.62,
+      "evasion": 0.6,
+      "bossHitChance": 0.45,
+      "bossEvasion": 0.5,
+      "explore": 0.5,
+      "engageBossAtMinutes": [
+        6.0,
+        8.0
+      ],
+      "upgradePriority": [
+        "Attack",
+        "MaxHP",
+        "DropKickSpeed",
+        "Luck",
+        "MoveSpeed",
+        "DropRate",
+        "JumpPower",
+        "PickupRange"
+      ]
+    },
+    "expert": {
+      "_comment": "上手な人。早めに(4 分と 5.5 分)主へ挑む",
+      "kicksPerSecond": 1.4,
+      "hitChance": 0.75,
+      "evasion": 0.75,
+      "bossHitChance": 0.6,
+      "bossEvasion": 0.68,
+      "explore": 0.7,
+      "engageBossAtMinutes": [
+        4.0,
+        5.5
+      ],
+      "upgradePriority": [
+        "Attack",
+        "DropKickSpeed",
+        "MaxHP",
+        "Luck",
+        "DropRate",
+        "MoveSpeed",
+        "JumpPower",
+        "PickupRange"
+      ]
+    }
+  },
+  "enemyBehavior": {
+    "_comment": "engage: プレイヤーに向かってくる割合 / threat: 攻撃の多さ(1 が基準) / dodge: 蹴りをかわす割合",
+    "Patroller": {
+      "engage": 0.35,
+      "threat": 0.5,
+      "dodge": 0.0
+    },
+    "Splitter": {
+      "engage": 0.8,
+      "threat": 0.6,
+      "dodge": 0.0
+    },
+    "Charger": {
+      "engage": 0.9,
+      "threat": 1.1,
+      "dodge": 0.1
+    },
+    "Shooter": {
+      "engage": 1.0,
+      "threat": 0.9,
+      "dodge": 0.35
+    },
+    "Spiker": {
+      "engage": 1.0,
+      "threat": 1.0,
+      "dodge": 0.2
+    },
+    "Taunter": {
+      "engage": 0.9,
+      "threat": 0.6,
+      "dodge": 0.5
+    },
+    "Guard": {
+      "engage": 0.9,
+      "threat": 0.9,
+      "dodge": 0.45
+    },
+    "Teleporter": {
+      "engage": 1.0,
+      "threat": 1.1,
+      "dodge": 0.35
+    },
+    "QLearner": {
+      "engage": 1.0,
+      "threat": 1.0,
+      "dodge": 0.35
+    },
+    "Online": {
+      "engage": 1.0,
+      "threat": 1.2,
+      "dodge": 0.5
+    },
+    "Cheater": {
+      "engage": 1.0,
+      "threat": 1.3,
+      "dodge": 0.6
+    },
+    "MLAgent": {
+      "engage": 1.0,
+      "threat": 1.0,
+      "dodge": 0.3
+    }
+  }
+}

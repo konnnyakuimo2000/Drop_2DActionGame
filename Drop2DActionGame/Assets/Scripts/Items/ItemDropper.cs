@@ -38,6 +38,15 @@ namespace Drop
 
         private void Update() => watcher.Tick(Time.deltaTime);
 
+        // 難易度の設定(ドロップの確率と、アイテムごとの出やすさ)を当てる。表にないアイテムの出やすさは 1
+        public void ApplyConfig(DifficultyConfig config)
+        {
+            if (config == null || config.drops == null) return;
+            dropChance = Mathf.Clamp01(config.drops.chance);
+            for (int i = 0; i < items.Length; i++)
+                if (items[i].prefab != null) items[i].weight = Mathf.Max(0f, config.ItemWeightOf(items[i].prefab.name));
+        }
+
         public float CurrentDropChance()
         {
             var player = PlayerController.Current;

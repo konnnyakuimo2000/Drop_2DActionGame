@@ -8,6 +8,13 @@ namespace Drop
     {
         private static Sprite square;
 
+        // 弾・とげの材質。空なら既定のまま(暗いステージでは、光の影響を受けない材質に差し替えて見やすくする)
+        public static Material Material { get; set; }
+
+        // ドメインのリロードが無効なので、Play のたびに既定に戻す(差し替えたシーンの設定を、ほかのシーンに持ち越さない)
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetMaterial() => Material = null;
+
         private float damage, lifetime, telegraph, age;
         private Vector2 velocity;
         private bool breakOnWall;
@@ -32,6 +39,7 @@ namespace Drop
             var h = go.AddComponent<Enemy_Hazard>();
             h.sr = go.AddComponent<SpriteRenderer>();
             h.sr.sprite = square;
+            if (Material != null) h.sr.sharedMaterial = Material;
             h.sr.sortingOrder = 5;
             h.col = go.AddComponent<BoxCollider2D>();
             h.col.isTrigger = true;

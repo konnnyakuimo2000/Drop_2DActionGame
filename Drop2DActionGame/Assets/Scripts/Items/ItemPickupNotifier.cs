@@ -15,22 +15,23 @@ namespace Drop
     }
 
     // アイテムを拾ったことを UI に知らせる。拾う側のスクリプトが、消える前に Notify を呼ぶ
+    // 画面の文は英語。名前の表にないアイテムはプレハブ名をそのまま出す
     public static class ItemPickupNotifier
     {
-        // プレハブ名(Pickup_ を除く)と表示名
+        // プレハブ名(Pickup_ を除く)と表示名。絵は「ドロップキックにまつわる装備」に描き替えてあり、ファイル名は元のアイテムのまま
         private static readonly Dictionary<string, string> names = new Dictionary<string, string>
         {
-            { "Onigiri", "おにぎり" }, { "IronPlate", "鉄のプレート" }, { "Dumbbell", "ダンベル" },
-            { "Sneaker", "スニーカー" }, { "Feather", "羽根" }, { "Bandage", "包帯" },
-            { "EnergyDrink", "エナジードリンク" }, { "DrillToe", "ドリルのつま先" }, { "Pufferfish", "ハリセンボン" },
-            { "Magnet", "磁石" }, { "Omamori", "お守り" }, { "OnsenManju", "温泉まんじゅう" },
-            { "VampireFang", "吸血鬼の牙" }, { "ThunderBattery", "雷の電池" }, { "Kettle", "やかん" },
-            { "GoldenChikuwa", "金のちくわ" }, { "Konjac", "こんにゃく" }, { "JumpUp", "ジャンプブーツ" },
-            { "Heal", "回復薬" }, { "SpeedUp", "スピードアップ" },
+            { "Onigiri", "Woolen Socks" }, { "Bandage", "Binding Tape" }, { "IronPlate", "Iron Kneeguard" },
+            { "Dumbbell", "Leaden Anklet" }, { "Sneaker", "Acrobat's Shoes" }, { "Feather", "Plumed Anklet" },
+            { "EnergyDrink", "Warrior's Headband" }, { "DrillToe", "Spiral Toecap" }, { "Pufferfish", "Reckless Shorts" },
+            { "Magnet", "Lodestone Soles" }, { "Omamori", "Black Belt" }, { "OnsenManju", "Mending Wraps" },
+            { "VampireFang", "Vampire Heel" }, { "ThunderBattery", "Thunder Spur" }, { "Kettle", "Orbiting Kickball" },
+            { "GoldenChikuwa", "Golden Greaves" }, { "Konjac", "Meteor Trousers" }, { "JumpUp", "Spring-Heeled Boots" },
+            { "HealthPotionPickup", "Healing Draught" }, { "Heal", "Healing Salve" }, { "SpeedUp", "Swiftness" },
         };
 
-        private static readonly string[] statNames = { "最大HP", "攻撃力", "防御力", "移動速度", "ジャンプ力", "キック速度", "運", "ドロップ率", "吸い寄せ範囲" };
-        private static readonly string[] rarityNames = { "コモン", "アンコモン", "レア", "エピック", "レジェンダリー" };
+        private static readonly string[] statNames = { "Max HP", "Attack", "Defense", "Move Speed", "Jump Power", "Kick Speed", "Luck", "Drop Rate", "Pickup Range" };
+        private static readonly string[] rarityNames = { "Common", "Uncommon", "Rare", "Epic", "Legendary" };
 
         public static event Action<ItemPickupInfo> OnPicked;
 
@@ -57,13 +58,26 @@ namespace Drop
 
         public static string RarityName(ItemRarity rarity) => rarityNames[(int)rarity];
 
-        // 例: 「攻撃力 +0.5」「移動速度 ×1.5(10秒)」
-        public static string Describe(StatType stat, ModifierKind kind, float value, float duration)
+        public static string StatName(StatType stat)
         {
             int i = (int)stat;
-            string name = i < statNames.Length ? statNames[i] : stat.ToString();
-            string amount = kind == ModifierKind.Add ? $"+{value:0.##}" : $"×{value:0.##}";
-            return duration > 0f ? $"{name} {amount}({duration:0.#}秒)" : $"{name} {amount}";
+            return i < statNames.Length ? statNames[i] : stat.ToString();
         }
+
+        // 例: "Attack +0.5" "Move Speed x1.5 (10s)"
+        public static string Describe(StatType stat, ModifierKind kind, float value, float duration)
+        {
+            string amount = kind == ModifierKind.Add ? $"+{value:0.##}" : $"x{value:0.##}";
+            return duration > 0f ? $"{StatName(stat)} {amount} ({duration:0.#}s)" : $"{StatName(stat)} {amount}";
+        }
+
+        public static string HealText(float amount) => $"Heals {amount:0.##}";
+
+        public static string InvincibleText(float seconds) => $"Invulnerable {seconds:0.#}s";
+
+        // ずっと効くアイテムを初めて拾ったとき / 重ねて拾ったとき
+        public static string PassiveText(float level) => $"Passive (Lv {level:0.##})";
+
+        public static string PassiveLevelUpText(float added, float level) => $"Level +{added:0.##} (Lv {level:0.##})";
     }
 }

@@ -1,0 +1,18 @@
+{
+  "_comment": "腕前ごとの目標の範囲 [下限, 上限]。シミュレータはこの範囲に入っているかを判定する。チームで決めた目標に合わせて変える",
+  "novice": {
+    "fallenRate": [0.5, 0.9],
+    "medianDeathMinute": [3.0, 7.5]
+  },
+  "average": {
+    "fallenRate": [0.25, 0.55],
+    "victoryRate": [0.2, 0.55],
+    "levelAtEnd": [10, 22],
+    "bossTTKSeconds": [25, 75]
+  },
+  "expert": {
+    "victoryRate": [0.6, 0.95],
+    "fallenRate": [0.0, 0.25],
+    "bossTTKSeconds": [15, 50]
+  }
+}

@@ -158,6 +158,24 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Drop.ExperienceOrb
   amount: 1
+  visual: {fileID: 0}
+  tiers:
+  - minAmount: 0
+    color: {r: 0.35, g: 0.8, b: 1, a: 1}
+    scale: 1
+  - minAmount: 0.5
+    color: {r: 0.4, g: 1, b: 0.45, a: 1}
+    scale: 1.2
+  - minAmount: 1.5
+    color: {r: 1, g: 0.4, b: 0.4, a: 1}
+    scale: 1.4
+  - minAmount: 5
+    color: {r: 1, g: 0.85, b: 0.25, a: 1}
+    scale: 1.7
+  pullSpeed: 4
+  pullAcceleration: 25
+  scatterTime: 0.6
+  maxOrbs: 150
 --- !u!1 &6975492766113319298
 GameObject:
   m_ObjectHideFlags: 0
@@ -216,7 +234,7 @@ SpriteRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: a97c105638bdf8b4a8650670310a4cd3, type: 2}
+  - {fileID: 2100000, guid: 9dfc825aed78fcd4ba02077103263b40, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0

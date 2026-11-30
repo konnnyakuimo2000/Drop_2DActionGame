@@ -60,6 +60,13 @@ namespace Drop
             Animate(0f, 0.3f);
         }
 
+        // 出現時の抽選をやめて、このレア度に決める。Start より前に呼ぶ
+        public void FixRarity(ItemRarity value)
+        {
+            rollOnSpawn = false;
+            SetRarity(value);
+        }
+
         public void SetRarity(ItemRarity value)
         {
             rarity = value;

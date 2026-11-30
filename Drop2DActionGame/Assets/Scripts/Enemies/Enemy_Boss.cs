@@ -45,9 +45,13 @@ namespace Drop
 
         private void Start() => StartCoroutine(Brain());
 
+        // 体力バーを自分で描くか。ほかの UI でボスの体力を出すときは false にする
+        public bool ShowHealthBar { get; set; } = true;
+
         // 体力バー(画面上部)
         private void OnGUI()
         {
+            if (!ShowHealthBar) return;
             float w = 400f, x = (Screen.width - w) / 2f;
             GUI.color = Color.black;
             GUI.DrawTexture(new Rect(x - 2, 18, w + 4, 16), Texture2D.whiteTexture);
