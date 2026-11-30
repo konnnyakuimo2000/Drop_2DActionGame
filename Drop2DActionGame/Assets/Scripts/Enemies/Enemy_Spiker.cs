@@ -61,7 +61,11 @@ namespace Drop
             {
                 case 0: Spike(p.x + playerRb.linearVelocity.x * 0.6f, p.y, 0.7f); break;
                 case 1:
-                    for (int i = 1; i <= 6; i++) Spike(transform.position.x + dir * i * 1.3f, transform.position.y, 0.5f + i * 0.12f);
+                    {
+                        // 波: 自分に近い方から順に、予告も順番に点灯する(光が進む向きが、攻撃の進む向き)
+                        for (int i = 1; i <= 6; i++)
+                            Spike(transform.position.x + dir * i * 1.3f, transform.position.y, 0.5f + i * 0.12f, (i - 1) * 0.12f);
+                    }
                     break;
                 default:
                     Spike(p.x - 1.5f, p.y, 0.7f); Spike(p.x, p.y, 0.7f); Spike(p.x + 1.5f, p.y, 0.7f);
@@ -82,11 +86,16 @@ namespace Drop
         }
 
         // x の地面から生える。from は地面を探し始める高さ
-        private void Spike(float x, float fromY, float telegraph)
+        private void Spike(float x, float fromY, float telegraph, float markDelay = 0f)
         {
             if (!Enemy_Hazard.FindGround(new Vector2(x, fromY + 1f), out float groundY)) return;
-            Enemy_Hazard.Spawn(new Vector2(x, groundY + spikeSize.y * 0.5f), spikeSize, new Color(0.8f, 0.2f, 0.9f),
+            var pink = new Color(1f, 0.35f, 0.8f);
+            // 予告: 地面に範囲の枠が出て、中が下から満ちていく。満ちきった瞬間に、とげが突き上がる
+            Enemy_Fx.Zone(new Vector2(x, groundY), spikeSize, telegraph, pink, markDelay);
+            Enemy_Hazard.Spawn(new Vector2(x, groundY + spikeSize.y * 0.5f), spikeSize, pink,
                 stats.Attack, Vector2.zero, 0.45f, telegraph, false, Enemy_Fx.Shape.Spike);
+            // とげが出た瞬間の土ぼこり
+            Enemy_Fx.Pop(new Vector2(x, groundY + 0.1f), Enemy_Fx.Shape.Circle, new Color(0.9f, 0.75f, 0.9f, 0.35f), 0.9f, 0.3f, 1.5f);
         }
     }
 }

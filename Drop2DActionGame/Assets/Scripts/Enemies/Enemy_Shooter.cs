@@ -96,8 +96,8 @@ namespace Drop
         private void Fire(Vector2 dir, float angle)
         {
             dir = Quaternion.Euler(0f, 0f, angle) * dir;
-            Enemy_Hazard.Spawn(transform.position, new Vector2(0.3f, 0.3f), new Color(1f, 0.5f, 0.1f),
-                stats.Attack, dir * bulletSpeed, 4f, 0f, true, Enemy_Fx.Shape.Circle);
+            Enemy_Hazard.Spawn(transform.position, new Vector2(0.45f, 0.45f), new Color(0.75f, 0.45f, 1f),
+                stats.Attack, dir * bulletSpeed, 4f, 0f, true, Enemy_Fx.Shape.Orb);
             Enemy_Fx.Pop(transform.position, Enemy_Fx.Shape.Circle, new Color(1f, 0.85f, 0.4f, 0.9f), 0.6f, 0.12f, 1.2f);
         }
     }

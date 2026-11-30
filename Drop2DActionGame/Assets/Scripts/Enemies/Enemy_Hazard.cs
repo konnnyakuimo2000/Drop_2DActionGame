@@ -18,6 +18,14 @@ namespace Drop
         private float damage, lifetime, telegraph, age;
         private Vector2 velocity;
         private bool breakOnWall;
+        // とげ(Spike の形)は、予告のあいだ地面の低い芽を点滅させ、出る瞬間に伸びる
+        private bool rises;
+        // 魔法の弾(Orb の形): 光の玉に、まわりのにじみ・芯・流れる光の粒・当たったときのはじけを付ける
+        private bool magic;
+        private Transform halo;
+        private float trailTimer;
+        private Vector3 fullScale;
+        private float bottomY;
         private Color color;
         private SpriteRenderer sr;
         private Collider2D col;
@@ -50,8 +58,14 @@ namespace Drop
             h.lifetime = lifetime;
             h.telegraph = telegraph;
             h.breakOnWall = breakOnWall;
+            h.rises = shape == Enemy_Fx.Shape.Spike;
+            h.magic = shape == Enemy_Fx.Shape.Orb;
+            if (h.magic) h.BuildOrb(color);
+            h.fullScale = size;
+            h.bottomY = position.y - size.y * 0.5f;
             h.color = color;
             h.Refresh();
+            if (h.rises) h.AnimateSpike();
             return h;
         }
 
@@ -93,6 +107,39 @@ namespace Drop
             return true;
         }
 
+        private void BuildOrb(Color tint)
+        {
+            var mat = Material != null ? Material : Lighting.Unlit;
+            // 外側のにじみ(大きく、うすい)と、白い芯。親の大きさに対する倍率で作る
+            halo = AddGlow("Halo", tint, 3.2f, 0.35f, 4, mat);
+            AddGlow("Core", Color.white, 0.55f, 0.95f, 6, mat);
+            sr.sharedMaterial = mat;
+        }
+
+        private Transform AddGlow(string name, Color tint, float scale, float alpha, int order, Material mat)
+        {
+            var g = new GameObject(name);
+            g.transform.SetParent(transform, false);
+            g.transform.localScale = Vector3.one * scale;
+            var r = g.AddComponent<SpriteRenderer>();
+            r.sprite = Enemy_Fx.Get(Enemy_Fx.Shape.Orb);
+            r.sharedMaterial = mat;
+            r.sortingOrder = order;
+            r.color = new Color(tint.r, tint.g, tint.b, alpha);
+            return g.transform;
+        }
+
+        // 消えるとき: 当たったり壁に当たったときは、光がはじける
+        private void Kill(bool burst)
+        {
+            if (magic && burst)
+            {
+                Enemy_Fx.Pop(transform.position, Enemy_Fx.Shape.Orb, new Color(color.r, color.g, color.b, 0.9f), 1.6f, 0.25f, 1.2f);
+                Enemy_Fx.Pop(transform.position, Enemy_Fx.Shape.Ring, new Color(1f, 1f, 1f, 0.8f), 0.6f, 0.2f, 3f);
+            }
+            Destroy(gameObject);
+        }
+
         private void Refresh()
         {
             bool live = age >= telegraph;
@@ -104,9 +151,34 @@ namespace Drop
         {
             bool wasLive = age >= telegraph;
             age += Time.deltaTime;
-            if (age >= telegraph + lifetime) { Destroy(gameObject); return; }
+            if (age >= telegraph + lifetime) { Kill(false); return; }
             if (!wasLive && age >= telegraph) Refresh();
             if (age >= telegraph) transform.position += (Vector3)(velocity * Time.deltaTime);
+            if (rises) AnimateSpike();
+            if (magic && age >= telegraph) AnimateOrb();
+        }
+
+        // 光の玉: にじみが脈打ち、流れる光の粒を後ろに残す
+        private void AnimateOrb()
+        {
+            if (halo != null) halo.localScale = Vector3.one * (3.2f + 0.5f * Mathf.Sin(age * 20f));
+            trailTimer -= Time.deltaTime;
+            if (trailTimer > 0f) return;
+            trailTimer = 0.04f;
+            Vector2 jitter = Random.insideUnitCircle * 0.12f;
+            Enemy_Fx.Pop((Vector2)transform.position + jitter, Enemy_Fx.Shape.Orb, new Color(color.r, color.g, color.b, 0.7f), 0.5f, 0.35f, -0.8f);
+        }
+
+        // 予告のあいだ: 低い芽が点滅(高さ 25〜35%)。出る瞬間: 0.08 秒で最後まで伸びる(当たり判定も伸びる)
+        private void AnimateSpike()
+        {
+            // 予告のあいだは、とげを見せない(範囲の枠と満ちていく帯が予告)。出る瞬間に 0.08 秒で伸びる(当たり判定も伸びる)
+            float height = age < telegraph ? 0.05f : 0.2f + 0.8f * Mathf.Clamp01((age - telegraph) / 0.08f);
+            sr.color = age < telegraph ? new Color(color.r, color.g, color.b, 0f) : color;
+            transform.localScale = new Vector3(fullScale.x, fullScale.y * height, 1f);
+            var p = transform.position;
+            p.y = bottomY + fullScale.y * height * 0.5f;
+            transform.position = p;
         }
 
         private void OnTriggerStay2D(Collider2D other)
@@ -116,9 +188,9 @@ namespace Drop
             {
                 float dir = Mathf.Sign(player.transform.position.x - transform.position.x);
                 player.Stats.TakeDamage(damage, new Vector2(dir * 6f, 8f), Team.Enemy);
-                if (breakOnWall) Destroy(gameObject);
+                if (breakOnWall) Kill(true);
             }
-            else if (breakOnWall && other.GetComponentInParent<Stats>() == null) Destroy(gameObject);
+            else if (breakOnWall && other.GetComponentInParent<Stats>() == null) Kill(true);
         }
     }
 }
