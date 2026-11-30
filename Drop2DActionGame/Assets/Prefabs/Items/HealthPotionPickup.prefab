@@ -178,7 +178,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: dd71d558d4116d045ac53ffe818c9740, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::HealthPotionPickup
-  healAmount: 3
+  healAmount: 1.5
 --- !u!1 &5628349231213505888
 GameObject:
   m_ObjectHideFlags: 0

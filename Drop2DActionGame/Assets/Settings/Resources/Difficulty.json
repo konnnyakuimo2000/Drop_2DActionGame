@@ -77,7 +77,11 @@
     "itemWeights": [
       { "prefab": "Pickup_Konjac", "weight": 0.3 },
       { "prefab": "Pickup_GoldenChikuwa", "weight": 0.3 },
-      { "prefab": "HealthPotionPickup", "weight": 1.2 }
+      { "prefab": "HealthPotionPickup", "weight": 3.0 },
+      { "prefab": "Pickup_Onigiri", "weight": 2.5 },
+      { "prefab": "Pickup_Bandage", "weight": 1.5 },
+      { "prefab": "Pickup_Feather", "weight": 2.0 },
+      { "prefab": "Pickup_JumpUp", "weight": 2.0 }
     ]
   },
   "terrain": {

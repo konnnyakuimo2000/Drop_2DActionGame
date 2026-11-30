@@ -178,7 +178,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Drop.StatBoostPickup
   boosts: []
-  heal: 2
+  heal: 1
   invincibleSeconds: 0
 --- !u!1 &6975492766113319298
 GameObject:
