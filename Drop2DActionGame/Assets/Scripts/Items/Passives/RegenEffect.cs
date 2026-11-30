@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Drop
 {
-    // 一定時間ごとに HP を回復する。レベルで間隔が短くなる(間隔 ÷ レベル)
+    // 一定時間ごとに HP を回復する。レベルが上がるごとに回復間隔を1秒短縮する
     public class RegenEffect : PassiveEffect
     {
         [SerializeField] private float amount = 1f;
@@ -14,7 +14,7 @@ namespace Drop
         {
             if (Stats.IsDead) return;
             timer += Time.deltaTime;
-            if (timer < interval / Level) return;
+            if (timer < Mathf.Max(1f, interval - (Level - 1f))) return;
             timer = 0f;
             if (Stats.HP < Stats.MaxHP) Stats.Heal(amount);
         }

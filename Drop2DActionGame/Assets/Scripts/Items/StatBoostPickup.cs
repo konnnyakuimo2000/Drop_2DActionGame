@@ -45,9 +45,20 @@ namespace Drop
             }
             if (invincibleSeconds > 0f)
             {
-                stats.SetInvincible(invincibleSeconds * m);
-                effects.Add(ItemPickupNotifier.InvincibleText(invincibleSeconds * m));
-                japanese.Add(ItemPickupNotifier.InvincibleText(invincibleSeconds * m, true));
+                if (!player.TryGetComponent(out PickupInvincibility protection))
+                    protection = player.gameObject.AddComponent<PickupInvincibility>();
+                float seconds = invincibleSeconds * m;
+                if (protection.TryGrant(stats, seconds, out float wait))
+                {
+                    effects.Add(ItemPickupNotifier.InvincibleText(seconds));
+                    japanese.Add(ItemPickupNotifier.InvincibleText(seconds, true));
+                }
+                else
+                {
+                    int remaining = Mathf.CeilToInt(wait);
+                    effects.Add($"Invulnerability ready in {remaining}s");
+                    japanese.Add($"無敵まで {remaining}秒");
+                }
             }
             ItemPickupNotifier.Notify(this, string.Join("\n", effects), string.Join("\n", japanese));
             Destroy(gameObject);
