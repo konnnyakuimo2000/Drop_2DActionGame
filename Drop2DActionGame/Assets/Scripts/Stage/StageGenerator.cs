@@ -54,15 +54,17 @@ namespace Drop
         [SerializeField, Min(1)] private int maxStep = 2;
         // 足場どうしの高さの差。ジャンプの高さ(約 3.3)より低くする
         [SerializeField, Min(2)] private int jumpReach = 3;
-        // 通り道の床から天井までの高さ(最小, 最大)
-        [SerializeField] private Vector2Int clearance = new Vector2Int(6, 11);
+        // 通り道の床から天井までの高さ(最小, 最大)。広めにして、動きやすくする
+        [SerializeField] private Vector2Int clearance = new Vector2Int(9, 14);
+        // 床が高くなる所でも、通り道に残す高さの最小値(天井は、床にこれを足した高さより低くならない)
+        [SerializeField, Min(5)] private int minHeadroom = 8;
         [Header("洞窟")]
         [SerializeField] private Vector2Int chamberGap = new Vector2Int(14, 30);
         [SerializeField] private Vector2Int chamberWidth = new Vector2Int(14, 26);
         [SerializeField] private Vector2Int chamberHeight = new Vector2Int(11, 18);
         [SerializeField, Range(0f, 1f)] private float tunnelChance = 0.6f;
-        [SerializeField, Range(0f, 1f)] private float pocketAmount = 0.4f;
-        [SerializeField, Range(0f, 1f)] private float stalactiteChance = 0.18f;
+        [SerializeField, Range(0f, 1f)] private float pocketAmount = 0.3f;
+        [SerializeField, Range(0f, 1f)] private float stalactiteChance = 0.1f;
         [Header("見た目")]
         [SerializeField] private DecorSprites decor;
         [SerializeField, Min(0f)] private float decorDensity = 1f;
@@ -308,7 +310,7 @@ namespace Drop
                 int highest = floorY[ci];
                 if (x > -HalfWidth) highest = Mathf.Max(highest, floorY[ci - 1]);
                 if (x < HalfWidth - 1) highest = Mathf.Max(highest, floorY[ci + 1]);
-                ceilY[ci] = Mathf.Clamp(Mathf.Max(ceilY[ci], highest + 5), floorY[ci] + 5, worldTop - 2);
+                ceilY[ci] = Mathf.Clamp(Mathf.Max(ceilY[ci], highest + minHeadroom), floorY[ci] + minHeadroom, worldTop - 2);
             }
         }
 

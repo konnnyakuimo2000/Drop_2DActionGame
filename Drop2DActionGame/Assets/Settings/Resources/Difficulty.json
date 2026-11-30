@@ -17,50 +17,59 @@
     "expPerMinute": 0.15
   },
   "enemies": [
-    { "id": "Patroller", "hp": 1.0, "attack": 1.0, "speed": 1.0, "exp": 1.0, "maxAlive": 0 },
-    { "id": "Splitter", "hp": 1.0, "attack": 1.0, "speed": 1.0, "exp": 1.0, "maxAlive": 0 },
-    { "id": "Charger", "hp": 1.0, "attack": 1.0, "speed": 1.0, "exp": 1.5, "maxAlive": 0 },
-    { "id": "Shooter", "hp": 1.0, "attack": 1.0, "speed": 1.0, "exp": 1.5, "maxAlive": 6 },
-    { "id": "Spiker", "hp": 1.0, "attack": 1.0, "speed": 1.0, "exp": 1.5, "maxAlive": 6 },
+    { "id": "Patroller", "hp": 0.45, "attack": 1.0, "speed": 1.0, "exp": 1.0, "maxAlive": 0 },
+    { "id": "Splitter", "hp": 1.4, "attack": 1.3, "speed": 1.0, "exp": 1.0, "maxAlive": 0 },
+    { "id": "Charger", "hp": 1.6, "attack": 1.5, "speed": 1.0, "exp": 1.5, "maxAlive": 0 },
+    { "id": "Shooter", "hp": 0.6, "attack": 0.6, "speed": 1.0, "exp": 1.5, "maxAlive": 6 },
+    { "id": "Spiker", "hp": 0.6, "attack": 0.6, "speed": 1.0, "exp": 1.5, "maxAlive": 6 },
     { "id": "Taunter", "hp": 1.0, "attack": 1.0, "speed": 1.0, "exp": 1.5, "maxAlive": 0 },
-    { "id": "Guard", "hp": 1.0, "attack": 1.0, "speed": 1.0, "exp": 2.0, "maxAlive": 0 },
-    { "id": "Teleporter", "hp": 1.0, "attack": 1.0, "speed": 1.0, "exp": 2.0, "maxAlive": 4 },
-    { "id": "QLearner", "hp": 1.0, "attack": 1.0, "speed": 1.0, "exp": 2.5, "maxAlive": 4 },
-    { "id": "Online", "hp": 1.0, "attack": 1.0, "speed": 1.0, "exp": 3.0, "maxAlive": 2 },
-    { "id": "Cheater", "hp": 1.0, "attack": 1.0, "speed": 1.0, "exp": 3.0, "maxAlive": 2 },
-    { "id": "MLAgent", "hp": 1.0, "attack": 1.0, "speed": 1.0, "exp": 3.0, "maxAlive": 3 }
+    { "id": "Guard", "hp": 1.8, "attack": 1.4, "speed": 1.0, "exp": 2.0, "maxAlive": 0 },
+    { "id": "Teleporter", "hp": 1.3, "attack": 1.3, "speed": 1.0, "exp": 2.0, "maxAlive": 4 },
+    { "id": "QLearner", "hp": 1.2, "attack": 1.2, "speed": 1.0, "exp": 2.5, "maxAlive": 4 },
+    { "id": "Online", "hp": 1.4, "attack": 1.3, "speed": 1.0, "exp": 3.0, "maxAlive": 2 },
+    { "id": "Cheater", "hp": 1.5, "attack": 1.4, "speed": 1.0, "exp": 3.0, "maxAlive": 2 },
+    { "id": "MLAgent", "hp": 1.2, "attack": 1.2, "speed": 1.0, "exp": 3.0, "maxAlive": 3 }
   ],
   "phases": [
     {
-      "fromMinute": 0, "interval": 4, "minCount": 1, "maxCount": 1,
+      "fromMinute": 0.0, "interval": 5.0, "minCount": 1, "maxCount": 1,
+      "spawn": [ { "id": "Patroller", "weight": 1 } ]
+    },
+    {
+      "fromMinute": 0.75, "interval": 4.5, "minCount": 1, "maxCount": 1,
       "spawn": [ { "id": "Patroller", "weight": 3 }, { "id": "Splitter", "weight": 1 } ]
     },
     {
-      "fromMinute": 1, "interval": 3.5, "minCount": 1, "maxCount": 2,
-      "spawn": [ { "id": "Patroller", "weight": 2 }, { "id": "Splitter", "weight": 1 }, { "id": "Charger", "weight": 1 }, { "id": "Shooter", "weight": 1 } ]
+      "fromMinute": 1.5, "interval": 4.0, "minCount": 1, "maxCount": 2,
+      "spawn": [ { "id": "Patroller", "weight": 2 }, { "id": "Splitter", "weight": 1.5 }, { "id": "Charger", "weight": 1 } ]
     },
     {
-      "fromMinute": 2.5, "interval": 3, "minCount": 2, "maxCount": 2,
-      "spawn": [ { "id": "Patroller", "weight": 1.5 }, { "id": "Splitter", "weight": 1 }, { "id": "Charger", "weight": 1 }, { "id": "Shooter", "weight": 1 },
-                 { "id": "Spiker", "weight": 1 }, { "id": "Taunter", "weight": 1 }, { "id": "Guard", "weight": 0.6 } ]
+      "fromMinute": 2.25, "interval": 3.8, "minCount": 1, "maxCount": 2,
+      "spawn": [ { "id": "Patroller", "weight": 1.5 }, { "id": "Splitter", "weight": 1.2 }, { "id": "Charger", "weight": 1 }, { "id": "Shooter", "weight": 0.8 } ]
     },
     {
-      "fromMinute": 4, "interval": 2.5, "minCount": 2, "maxCount": 3,
-      "spawn": [ { "id": "Patroller", "weight": 1 }, { "id": "Splitter", "weight": 1 }, { "id": "Charger", "weight": 1 }, { "id": "Shooter", "weight": 1 },
-                 { "id": "Spiker", "weight": 1 }, { "id": "Taunter", "weight": 1 }, { "id": "Guard", "weight": 0.8 }, { "id": "Teleporter", "weight": 0.8 },
-                 { "id": "QLearner", "weight": 0.5 }, { "id": "Online", "weight": 0.3 } ]
+      "fromMinute": 3.0, "interval": 3.5, "minCount": 1, "maxCount": 2,
+      "spawn": [ { "id": "Patroller", "weight": 1.2 }, { "id": "Splitter", "weight": 1 }, { "id": "Charger", "weight": 1 }, { "id": "Shooter", "weight": 1 }, { "id": "Spiker", "weight": 0.8 } ]
     },
     {
-      "fromMinute": 6, "interval": 2, "minCount": 3, "maxCount": 3,
-      "spawn": [ { "id": "Patroller", "weight": 0.8 }, { "id": "Splitter", "weight": 1 }, { "id": "Charger", "weight": 1 }, { "id": "Shooter", "weight": 1 },
-                 { "id": "Spiker", "weight": 1 }, { "id": "Taunter", "weight": 1 }, { "id": "Guard", "weight": 1 }, { "id": "Teleporter", "weight": 1 },
-                 { "id": "QLearner", "weight": 0.6 }, { "id": "Online", "weight": 0.4 }, { "id": "Cheater", "weight": 0.3 }, { "id": "MLAgent", "weight": 0.5 } ]
+      "fromMinute": 3.75, "interval": 3.2, "minCount": 2, "maxCount": 2,
+      "spawn": [ { "id": "Patroller", "weight": 1 }, { "id": "Splitter", "weight": 1 }, { "id": "Charger", "weight": 1 }, { "id": "Shooter", "weight": 1 }, { "id": "Spiker", "weight": 1 }, { "id": "Taunter", "weight": 0.8 }, { "id": "Guard", "weight": 0.6 } ]
     },
     {
-      "fromMinute": 8, "interval": 1.5, "minCount": 3, "maxCount": 4,
-      "spawn": [ { "id": "Patroller", "weight": 0.6 }, { "id": "Splitter", "weight": 1 }, { "id": "Charger", "weight": 1.2 }, { "id": "Shooter", "weight": 1 },
-                 { "id": "Spiker", "weight": 1 }, { "id": "Taunter", "weight": 1 }, { "id": "Guard", "weight": 1.2 }, { "id": "Teleporter", "weight": 1.2 },
-                 { "id": "QLearner", "weight": 0.8 }, { "id": "Online", "weight": 0.5 }, { "id": "Cheater", "weight": 0.4 }, { "id": "MLAgent", "weight": 0.6 } ]
+      "fromMinute": 4.5, "interval": 3.0, "minCount": 2, "maxCount": 2,
+      "spawn": [ { "id": "Patroller", "weight": 0.8 }, { "id": "Splitter", "weight": 1 }, { "id": "Charger", "weight": 1 }, { "id": "Shooter", "weight": 1 }, { "id": "Spiker", "weight": 1 }, { "id": "Taunter", "weight": 1 }, { "id": "Guard", "weight": 0.8 }, { "id": "Teleporter", "weight": 0.7 } ]
+    },
+    {
+      "fromMinute": 5.0, "interval": 2.8, "minCount": 2, "maxCount": 3,
+      "spawn": [ { "id": "Patroller", "weight": 0.7 }, { "id": "Splitter", "weight": 1 }, { "id": "Charger", "weight": 1 }, { "id": "Shooter", "weight": 1 }, { "id": "Spiker", "weight": 1 }, { "id": "Taunter", "weight": 1 }, { "id": "Guard", "weight": 1 }, { "id": "Teleporter", "weight": 0.9 }, { "id": "QLearner", "weight": 0.5 }, { "id": "Online", "weight": 0.3 } ]
+    },
+    {
+      "fromMinute": 7.0, "interval": 2.4, "minCount": 2, "maxCount": 3,
+      "spawn": [ { "id": "Patroller", "weight": 0.6 }, { "id": "Splitter", "weight": 1 }, { "id": "Charger", "weight": 1.2 }, { "id": "Shooter", "weight": 1 }, { "id": "Spiker", "weight": 1 }, { "id": "Taunter", "weight": 1 }, { "id": "Guard", "weight": 1.1 }, { "id": "Teleporter", "weight": 1 }, { "id": "QLearner", "weight": 0.8 }, { "id": "Online", "weight": 0.5 }, { "id": "Cheater", "weight": 0.3 } ]
+    },
+    {
+      "fromMinute": 8.5, "interval": 2.0, "minCount": 3, "maxCount": 3,
+      "spawn": [ { "id": "Patroller", "weight": 0.5 }, { "id": "Splitter", "weight": 1 }, { "id": "Charger", "weight": 1.2 }, { "id": "Shooter", "weight": 1 }, { "id": "Spiker", "weight": 1 }, { "id": "Taunter", "weight": 1 }, { "id": "Guard", "weight": 1.2 }, { "id": "Teleporter", "weight": 1.2 }, { "id": "QLearner", "weight": 0.9 }, { "id": "Online", "weight": 0.6 }, { "id": "Cheater", "weight": 0.45 } ]
     }
   ],
   "boss": {
@@ -73,15 +82,16 @@
     "minDropRarity": 3
   },
   "drops": {
-    "chance": 0.25,
+    "chance": 0.4,
     "itemWeights": [
       { "prefab": "Pickup_Konjac", "weight": 0.3 },
       { "prefab": "Pickup_GoldenChikuwa", "weight": 0.3 },
-      { "prefab": "HealthPotionPickup", "weight": 3.0 },
-      { "prefab": "Pickup_Onigiri", "weight": 2.5 },
-      { "prefab": "Pickup_Bandage", "weight": 1.5 },
+      { "prefab": "HealthPotionPickup", "weight": 4.5 },
+      { "prefab": "Pickup_Onigiri", "weight": 3.5 },
+      { "prefab": "Pickup_Bandage", "weight": 2.0 },
       { "prefab": "Pickup_Feather", "weight": 2.0 },
-      { "prefab": "Pickup_JumpUp", "weight": 2.0 }
+      { "prefab": "Pickup_JumpUp", "weight": 2.0 },
+      { "prefab": "Pickup_Pufferfish", "weight": 0 }
     ]
   },
   "terrain": {
