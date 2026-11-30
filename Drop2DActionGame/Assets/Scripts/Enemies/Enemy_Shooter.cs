@@ -7,6 +7,9 @@ namespace Drop
     [RequireComponent(typeof(Rigidbody2D), typeof(Stats), typeof(Collider2D))]
     public class Enemy_Shooter : MonoBehaviour
     {
+        // 見える距離(壁にさえぎられると見えない。見失っても少しのあいだは覚えている)
+        [SerializeField] private float sightRange = 16f;
+        private float lostTimer;
         [SerializeField] private float bulletSpeed = 9f;
         [SerializeField] private Vector2 cooldown = new Vector2(1.2f, 2.5f);
         [SerializeField] private Vector2 preferredRange = new Vector2(5f, 9f);
@@ -34,6 +37,11 @@ namespace Drop
         {
             var player = PlayerController.Current;
             if (player == null || stats.IsStunned) return;
+            if (!Enemy_Hazard.Sees(transform.position, player.transform.position, sightRange, true, 1.5f, ref lostTimer))
+            {
+                rb.linearVelocity = new Vector2(0f, rb.linearVelocity.y);
+                return;
+            }
             if (playerRb == null) playerRb = player.GetComponent<Rigidbody2D>();
 
             float dx = player.transform.position.x - transform.position.x;
