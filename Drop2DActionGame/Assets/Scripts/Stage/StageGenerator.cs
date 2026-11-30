@@ -216,6 +216,7 @@ namespace Drop
             BuildLedgesAndTunnels();
             CarvePockets();
             AddStalactites();
+            OpenTightSpots();
             WriteTiles();
             BuildDecor();
             if (Application.isPlaying) PlaceItems();
@@ -439,6 +440,36 @@ namespace Drop
                     float n = Mathf.PerlinNoise(x * 0.13f + ox, y * 0.19f + oy);
                     if (n > threshold) solid[i] = false;
                 }
+        }
+
+        // 通れない隙間をなくす(プレイヤーは幅 0.8・高さ 1.4 なので、高さ 2 マスあれば通れる)
+        //  ・横に続く高さ 1 マスだけの隙間は、上の岩を 1 マス掘って高さ 2 にする
+        //  ・斜めにしかつながらない隙間(2x2 の対角だけが空いている)は、上側の岩を 1 マス掘って、まっすぐ通れるようにする
+        // 行き止まりの 1 マスの穴(まわりが全部岩)は、そのままにする。外枠の岩盤は掘らない
+        private void OpenTightSpots()
+        {
+            for (int pass = 0; pass < 3; pass++)
+            {
+                bool changed = false;
+                for (int y = worldBottom + 1; y < worldTop - 1; y++)
+                    for (int x = xMin + 1; x < xMin + width - 2; x++)
+                    {
+                        if (!IsSolid(x, y))
+                        {
+                            bool tunnel = !IsSolid(x - 1, y) || !IsSolid(x + 1, y);
+                            if (tunnel && IsSolid(x, y - 1) && IsSolid(x, y + 1) && IsDestructible(x, y + 1))
+                            {
+                                solid[Idx(x, y + 1)] = false;
+                                changed = true;
+                            }
+                        }
+                        // 2x2 の対角だけが空いている
+                        bool a = !IsSolid(x, y), b = !IsSolid(x + 1, y), c = !IsSolid(x, y + 1), d = !IsSolid(x + 1, y + 1);
+                        if (a && d && !b && !c && IsDestructible(x, y + 1)) { solid[Idx(x, y + 1)] = false; changed = true; }
+                        else if (b && c && !a && !d && IsDestructible(x + 1, y + 1)) { solid[Idx(x + 1, y + 1)] = false; changed = true; }
+                    }
+                if (!changed) break;
+            }
         }
 
         private void AddStalactites()

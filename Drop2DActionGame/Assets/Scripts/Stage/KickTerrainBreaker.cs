@@ -39,7 +39,7 @@ namespace Drop
         {
             var terrain = DifficultyConfig.Current.terrain;
             if (stage == null || terrain == null || !terrain.kickBreaksTerrain) return;
-            if (Time.time - lastKickTime > grace || Time.time - lastBreakTime < cooldown) return;
+            if (Time.time - lastKickTime > grace || Time.time - lastBreakTime < Mathf.Max(cooldown, terrain.kickCooldown)) return;
             if (stage.Tilemap == null || collision.collider.gameObject != stage.Tilemap.gameObject) return;
             float speed = kickVelocity.magnitude;
             if (speed < terrain.kickMinSpeed) return;
@@ -47,7 +47,7 @@ namespace Drop
             var dir = kickVelocity / speed;
             var point = collision.contactCount > 0 ? collision.GetContact(0).point : (Vector2)transform.position;
             float radius = Mathf.Min(terrain.kickMaxRadius, terrain.kickRadius + (speed - terrain.kickMinSpeed) * terrain.kickRadiusPerSpeed);
-            int broken = stage.DestroyTerrain(point + dir * 0.4f, radius);
+            int broken = stage.DestroyTerrain(point + dir * terrain.kickDepth, radius);
             if (broken <= 0) return;
 
             lastBreakTime = Time.time;
