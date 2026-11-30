@@ -157,10 +157,10 @@ Drop_2DActionGame の完成形の仕様です。数値はすべて仮で、遊�
 | Pufferfish | Reckless Shorts | 攻撃 ×1.5、最大 HP ×0.7 |
 | EnergyDrink | Warrior's Headband | 移動速度 ×1.5、攻撃 ×1.2(10 秒) |
 | JumpUpBoots(Pickup_JumpUp、PR #5) | Spring-Heeled Boots | ジャンプ力 ×1.5(5 秒) |
-| Konjac | Meteor Trousers | 移動速度 ×1.5(10 秒)、無敵 10 秒 |
+| Konjac | Meteor Trousers | 移動速度 ×1.5(10 秒)、無敵 3 秒（レア度で最大9秒）。無敵終了後6秒で再使用可能 |
 | Magnet | Lodestone Soles | まわりのアイテムを引き寄せる |
-| Omamori | Black Belt | 被弾後の無敵を長くする |
-| OnsenManju | Mending Wraps | ときどき HP を回復 |
+| Omamori | Black Belt | 被弾後の無敵は1.2秒から最大2秒。最大HP低下では発動しない |
+| OnsenManju | Mending Wraps | HPを1回復。Lv 1で8秒ごと、以降は1レベルにつき1秒短縮、Lv 5で4秒ごと |
 | VampireFang | Vampire Heel | 敵を倒すと HP を回復 |
 | ThunderBattery | Thunder Spur | ときどき近くの敵に雷 |
 | Kettle | Orbiting Kickball | まわりを回る玉が敵に当たる |

@@ -183,7 +183,7 @@ MonoBehaviour:
     value: 1.5
     duration: 10
   heal: 0
-  invincibleSeconds: 10
+  invincibleSeconds: 3
 --- !u!1 &6975492766113319298
 GameObject:
   m_ObjectHideFlags: 0
