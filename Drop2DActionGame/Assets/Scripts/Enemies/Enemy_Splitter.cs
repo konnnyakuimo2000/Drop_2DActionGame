@@ -8,6 +8,8 @@ namespace Drop
     public class Enemy_Splitter : MonoBehaviour
     {
         [SerializeField] private int generation;
+        // この距離に入ると追い始める
+        [SerializeField] private float sightRange = 16f;
 
         private Rigidbody2D rb;
         private Stats stats;
@@ -41,7 +43,8 @@ namespace Drop
         {
             var player = PlayerController.Current;
             if (player == null || stats.IsStunned) return;
-            float dir = Mathf.Sign(player.transform.position.x - transform.position.x);
+            float dx = player.transform.position.x - transform.position.x;
+            float dir = Mathf.Abs(dx) < sightRange ? Mathf.Sign(dx) : 0f;
             rb.linearVelocity = new Vector2(dir * stats.MoveSpeed, rb.linearVelocity.y);
         }
     }
