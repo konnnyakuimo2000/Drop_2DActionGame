@@ -28,24 +28,28 @@ namespace Drop
             var stats = player.Stats;
             float m = ItemRarityTable.MultiplierOf(this);
             var effects = new System.Collections.Generic.List<string>();
+            var japanese = new System.Collections.Generic.List<string>();
             foreach (var b in boosts)
             {
                 float value = ItemRarityTable.Scale(b.kind, b.value, m);
                 stats.AddModifier(b.stat, b.kind, value, b.duration);
                 effects.Add(ItemPickupNotifier.Describe(b.stat, b.kind, value, b.duration));
+                japanese.Add(ItemPickupNotifier.Describe(b.stat, b.kind, value, b.duration, true));
             }
             // 最大 HP を上げた分も回復できるよう、補正の後に回復する
             if (heal > 0f)
             {
                 stats.Heal(heal * m);
                 effects.Add(ItemPickupNotifier.HealText(heal * m));
+                japanese.Add(ItemPickupNotifier.HealText(heal * m, true));
             }
             if (invincibleSeconds > 0f)
             {
                 stats.SetInvincible(invincibleSeconds * m);
                 effects.Add(ItemPickupNotifier.InvincibleText(invincibleSeconds * m));
+                japanese.Add(ItemPickupNotifier.InvincibleText(invincibleSeconds * m, true));
             }
-            ItemPickupNotifier.Notify(this, string.Join("\n", effects));
+            ItemPickupNotifier.Notify(this, string.Join("\n", effects), string.Join("\n", japanese));
             Destroy(gameObject);
         }
     }

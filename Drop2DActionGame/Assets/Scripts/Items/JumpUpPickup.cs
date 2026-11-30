@@ -17,7 +17,8 @@ namespace Drop
             float m = ItemRarityTable.MultiplierOf(this);
             float scaled = ItemRarityTable.Scale(kind, value, m);
             player.Stats.AddModifier(stat, kind, scaled, duration);
-            ItemPickupNotifier.Notify(this, ItemPickupNotifier.Describe(stat, kind, scaled, duration));
+            ItemPickupNotifier.Notify(this, ItemPickupNotifier.Describe(stat, kind, scaled, duration),
+                ItemPickupNotifier.Describe(stat, kind, scaled, duration, true));
 
             Destroy(gameObject);
         }

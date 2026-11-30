@@ -14,7 +14,7 @@ namespace Drop
             public CanvasGroup Group;
             public float Age;
             public float Height;
-            public Text Title, Rarity, Effect;
+            public LocalizedLabel Title, Rarity, Effect;
             public RectTransform Band;
         }
 
@@ -31,6 +31,7 @@ namespace Drop
         private Canvas canvas;
         private Vector2 layoutSize;
         private float layoutScale;
+        private bool layoutJapanese;
         public float RightInset => margin.x + entrySize.x;
 
         private void OnEnable() => ItemPickupNotifier.OnPicked += Show;
@@ -55,10 +56,11 @@ namespace Drop
             if (!root.gameObject.activeSelf) return;
             var size = root.rect.size;
             float scale = canvas.scaleFactor;
-            if (layoutSize != size || layoutScale != scale)
+            if (layoutSize != size || layoutScale != scale || layoutJapanese != GameSettings.Japanese)
             {
                 layoutSize = size;
                 layoutScale = scale;
+                layoutJapanese = GameSettings.Japanese;
                 foreach (var entry in entries) SizeEntry(entry);
                 Layout();
             }
@@ -105,6 +107,7 @@ namespace Drop
             var title = UiKit.Label(panel.transform, info.Name, UiKit.Body, color, TextAnchor.UpperLeft);
             var rarity = UiKit.Label(panel.transform, ItemPickupNotifier.RarityName(info.Rarity), UiKit.Small, color, TextAnchor.UpperLeft);
             var effect = UiKit.Label(panel.transform, info.Effect, UiKit.Small, UiKit.TextColor, TextAnchor.UpperLeft);
+            effect.SetWords(info.Effect, info.JapaneseEffect);
             foreach (var label in new[] { title, rarity, effect })
             {
                 label.horizontalOverflow = HorizontalWrapMode.Wrap;
@@ -132,8 +135,9 @@ namespace Drop
             entry.Band.sizeDelta = new Vector2(10f, entry.Height - 24f);
         }
 
-        private static float PlaceLine(Text label, float y)
+        private static float PlaceLine(LocalizedLabel label, float y)
         {
+            label.RefreshLanguage();
             float height = Mathf.Ceil(label.preferredHeight) + 4f;
             var rect = label.rectTransform;
             rect.anchoredPosition = new Vector2(rect.anchoredPosition.x, -y);

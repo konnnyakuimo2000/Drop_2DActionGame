@@ -11,9 +11,29 @@ namespace Drop
         private const string ShakeKey = "drop.screenShake";
 
         public static event Action Changed;
+        public static event Action LanguageChanged;
+        private static bool? japanese;
+
+        public static bool Japanese
+        {
+            get => japanese ??= PlayerPrefs.GetInt("drop.japanese", 0) == 1;
+            set
+            {
+                if (Japanese == value) return;
+                japanese = value;
+                PlayerPrefs.SetInt("drop.japanese", value ? 1 : 0);
+                PlayerPrefs.Save();
+                LanguageChanged?.Invoke();
+            }
+        }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() => Changed = null;
+        private static void ResetStatics()
+        {
+            japanese = null;
+            Changed = null;
+            LanguageChanged = null;
+        }
 
         public static float MusicVolume
         {

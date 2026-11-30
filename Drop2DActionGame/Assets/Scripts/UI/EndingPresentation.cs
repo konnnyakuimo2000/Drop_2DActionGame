@@ -88,7 +88,12 @@ namespace Drop
             UiKit.Stretch(page.rectTransform);
             page.raycastTarget = true;
 
-            string[] names = { "Konjac", "ロロ", "どみんご", "SYOKUN", "カニ", "Claude Opus5.5", "ChatGPT Astra 6.2" };
+            var logo = UiKit.TitleLogo(page.transform);
+            UiKit.Place(logo, Center, Vector2.zero, logo.sizeDelta);
+            logo.localScale = Vector3.one * 1.75f;
+            yield return new WaitForSecondsRealtime(2f);
+
+            string[] names = { "Konjac", "ロロ", "どみんご", "SYOKUN", "カニ", "Claude Opus 5.5", "GPT-6.2 Astra" };
             const float firstNameOffset = 160f;
             const float lineSpacing = 76f;
             const float rollSpeed = 96f;
@@ -98,13 +103,13 @@ namespace Drop
             var top = new Vector2(0.5f, 1f);
             UiKit.Place(roll, new Vector2(0.5f, 0f), Vector2.zero, new Vector2(800f, rollHeight), top);
             var heading = UiKit.Label(roll, "Credits", UiKit.TitleSize, UiKit.Accent, TextAnchor.MiddleCenter, false);
-            heading.font = UiKit.CreditsFont;
+            heading.SetTypeface(UiKit.CreditsFont);
             heading.fontSize = 80;
             UiKit.Place(heading.rectTransform, top, Vector2.zero, new Vector2(800f, 110f));
             for (int i = 0; i < names.Length; i++)
             {
                 var name = UiKit.Label(roll, names[i], UiKit.Body, UiKit.TextColor, TextAnchor.MiddleCenter, false);
-                name.font = UiKit.CreditsFont;
+                name.SetTypeface(UiKit.CreditsFont);
                 name.fontSize = 48;
                 UiKit.Place(name.rectTransform, top, new Vector2(0f, -firstNameOffset - i * lineSpacing), new Vector2(780f, lineSpacing));
             }
@@ -113,7 +118,9 @@ namespace Drop
             for (float y = 0f; y < page.rectTransform.rect.height + rollHeight; y += rollSpeed * Time.unscaledDeltaTime)
             {
                 float scale = screen.scaleFactor;
-                roll.anchoredPosition = new Vector2(0f, Mathf.Round(y * scale) / scale);
+                float offset = Mathf.Round(y * scale) / scale;
+                logo.anchoredPosition = new Vector2(0f, offset);
+                roll.anchoredPosition = new Vector2(0f, offset);
                 yield return null;
             }
             yield return new WaitForSecondsRealtime(0.6f);

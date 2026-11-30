@@ -13,11 +13,12 @@
 |---|---|---|---|---|
 | Jacquard 12 | `Assets/Art/Fonts/Resources/Jacquard12-Regular.ttf` | Copyright 2023 The Soft Type Project Authors | SIL Open Font License 1.1 | なし |
 | Jacquarda Bastarda 9 | `Assets/Art/Fonts/Resources/JacquardaBastarda9-Regular.ttf` | Copyright 2023 The Soft Type Project Authors | SIL Open Font License 1.1 | なし |
+| DotGothic16（文字サブセット） | `Assets/Art/Fonts/Resources/CreditsNames.ttf` | Copyright 2020 The DotGothic16 Project Authors | SIL Open Font License 1.1 | なし |
 
 - 入手元は Google Fonts(github.com/google/fonts の `ofl/jacquard12` と `ofl/jacquardabastarda9`)。元のプロジェクトは github.com/scfried/soft-type-jacquard と github.com/scfried/soft-type-jacquarda-bastarda。
 - ライセンス文は `Assets/Art/Fonts/Jacquard12_OFL.txt` と `Assets/Art/Fonts/JacquardaBastarda9_OFL.txt`。
 - 2つのライセンス文の本文は、SIL が公開している OFL 1.1 の原文と同じ。違うのは、冒頭の案内の URL が新しい https://openfontlicense.org になっている点だけで、追加の条件や別のライセンスは含まれていない。
-- 書体は改変していない。
+- Jacquard 12 と Jacquarda Bastarda 9 は原版を使用。日本語UIとクレジットのドット書体は、DotGothic16 から必要な文字を抜き出したもの。著作権表示とライセンス文は `Assets/Art/Fonts/CreditsNames_OFL.txt` に同梱。
 
 OFL 1.1 で守ること:
 

@@ -17,7 +17,8 @@ namespace Drop
             if (owned != null)
             {
                 owned.LevelUp(level);
-                ItemPickupNotifier.Notify(this, ItemPickupNotifier.PassiveLevelUpText(level, owned.Level));
+                ItemPickupNotifier.Notify(this, ItemPickupNotifier.PassiveLevelUpText(level, owned.Level),
+                    ItemPickupNotifier.PassiveLevelUpText(level, owned.Level, true));
             }
             else
             {
@@ -25,7 +26,8 @@ namespace Drop
                 effect.transform.localPosition = Vector3.zero;
                 effect.Attach(player, level);
                 effect.gameObject.SetActive(true);
-                ItemPickupNotifier.Notify(this, ItemPickupNotifier.PassiveText(effect.Level));
+                ItemPickupNotifier.Notify(this, ItemPickupNotifier.PassiveText(effect.Level),
+                    ItemPickupNotifier.PassiveText(effect.Level, true));
             }
             // 同じフレームに2回呼ばれても二重に付けない
             effect = null;

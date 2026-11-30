@@ -34,7 +34,7 @@ namespace Drop
             public Image Icon;
             public Text Name;
             public Text Value;
-            public Text Current;
+            public LocalizedLabel Current;
         }
 
         [SerializeField, Min(1)] private int choiceCount = 3;
@@ -62,8 +62,8 @@ namespace Drop
         private InputAction submit;
         private RectTransform canvas;
         private GameObject panel;
-        private Text title;
-        private Text subtitle;
+        private LocalizedLabel title;
+        private LocalizedLabel subtitle;
         private int pending;
         private int selected;
         private bool navigateHeld;
@@ -198,15 +198,17 @@ namespace Drop
                 card.Icon.sprite = PixelIcons.Get(PixelIcons.ForStat(u.stat));
                 card.Name.text = u.label;
                 card.Value.text = FormatValue(u.kind, values[i]);
-                card.Current.text = $"Now {CurrentValue(u.stat):0.##}";
+                float current = CurrentValue(u.stat);
+                card.Current.SetWords($"Now {current:0.##}", $"現在 {current:0.##}");
             }
         }
 
         private void RefreshTitle()
         {
             if (title == null) return;
-            title.text = $"Level {experience.Level}";
-            subtitle.text = pending > 1 ? $"Choose a boon  ({pending - 1} more to come)" : "Choose a boon";
+            title.SetWords($"Level {experience.Level}", $"レベル {experience.Level}");
+            subtitle.SetWords(pending > 1 ? $"Choose a boon  ({pending - 1} more to come)" : "Choose a boon",
+                pending > 1 ? $"強化をひとつ選択（この後さらに{pending - 1}回）" : "強化をひとつ選択");
         }
 
         private void Refresh()

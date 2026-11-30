@@ -4,7 +4,7 @@ using UnityEngine.UI;
 
 namespace Drop
 {
-    // タイトル画面(ゴシック調、文は英語)。後ろでは生成した洞窟の祠のあたりを、カメラがゆっくり横に流れる
+    // タイトル画面(ゴシック調)。後ろでは生成した洞窟の祠のあたりを、カメラがゆっくり横に流れる
     // はじめる・遊び方・設定・おわる。Esc で開いている画面を閉じる。題字は見出しの書体で描く
     public class TitleScreen : MonoBehaviour
     {
@@ -52,14 +52,8 @@ namespace Drop
             var front = UiKit.Rect(titlePage, "Frontispiece");
             UiKit.Place(front, new Vector2(0.24f, 0.5f), Vector2.zero, new Vector2(620f, 860f), Vector2.one * 0.5f);
             var top = new Vector2(0.5f, 1f);
-            var compass = UiKit.Picture(front, "DescentCompass", Resources.Load<Sprite>("UI/SurveyCompass"), Color.white);
-            UiKit.Place(compass.rectTransform, top, Vector2.zero, new Vector2(162f, 162f));
-            var logo = UiKit.Heading(front, "Drop", 189, UiKit.TextColor, TextAnchor.MiddleCenter);
-            UiKit.Place(logo.rectTransform, top, new Vector2(0f, -132f), new Vector2(620f, 210f));
-            var sub = UiKit.Heading(front, "The Wandless Descent", 42, UiKit.Accent, TextAnchor.MiddleCenter);
-            UiKit.Place(sub.rectTransform, top, new Vector2(0f, -337f), new Vector2(620f, 60f));
-            var rule = UiKit.Ornament(front, "Rule", 366f);
-            UiKit.Place(rule, top, new Vector2(0f, -402f), rule.sizeDelta);
+            var logo = UiKit.TitleLogo(front);
+            UiKit.Place(logo, top, Vector2.zero, logo.sizeDelta);
 
             var menu = UiKit.Column(front, "Menu", 12f);
             UiKit.Place(menu, top, new Vector2(0f, -464f), new Vector2(440f, 364f));

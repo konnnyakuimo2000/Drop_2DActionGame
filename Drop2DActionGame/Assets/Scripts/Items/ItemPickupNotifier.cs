@@ -12,10 +12,11 @@ namespace Drop
         public ItemRarity Rarity;
         // 効果の説明。複数あるときは改行でつなぐ
         public string Effect;
+        public string JapaneseEffect;
     }
 
     // アイテムを拾ったことを UI に知らせる。拾う側のスクリプトが、消える前に Notify を呼ぶ
-    // 画面の文は英語。名前の表にないアイテムはプレハブ名をそのまま出す
+    // 名前の表にないアイテムはプレハブ名をそのまま出す
     public static class ItemPickupNotifier
     {
         // プレハブ名(Pickup_ を除く)と表示名。絵は「ドロップキックにまつわる装備」に描き替えてあり、ファイル名は元のアイテムのまま
@@ -39,7 +40,7 @@ namespace Drop
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics() => OnPicked = null;
 
-        public static void Notify(Component pickup, string effect)
+        public static void Notify(Component pickup, string effect, string japaneseEffect = null)
         {
             if (OnPicked == null) return;
             var go = pickup.gameObject;
@@ -53,6 +54,7 @@ namespace Drop
                 Icon = sr != null ? sr.sprite : null,
                 Rarity = aura != null ? aura.Rarity : ItemRarity.Common,
                 Effect = effect,
+                JapaneseEffect = japaneseEffect,
             });
         }
 
@@ -65,19 +67,24 @@ namespace Drop
         }
 
         // 例: "Attack +0.5" "Move Speed x1.5 (10s)"
-        public static string Describe(StatType stat, ModifierKind kind, float value, float duration)
+        public static string Describe(StatType stat, ModifierKind kind, float value, float duration, bool japanese = false)
         {
             string amount = kind == ModifierKind.Add ? $"+{value:0.##}" : $"x{value:0.##}";
+            if (japanese)
+            {
+                var label = GameText.Japanese(StatName(stat));
+                return duration > 0f ? $"{label} {amount}（{duration:0.#}秒）" : $"{label} {amount}";
+            }
             return duration > 0f ? $"{StatName(stat)} {amount} ({duration:0.#}s)" : $"{StatName(stat)} {amount}";
         }
 
-        public static string HealText(float amount) => $"Heals {amount:0.##}";
+        public static string HealText(float amount, bool japanese = false) => japanese ? $"HPを{amount:0.##}回復" : $"Heals {amount:0.##}";
 
-        public static string InvincibleText(float seconds) => $"Invulnerable {seconds:0.#}s";
+        public static string InvincibleText(float seconds, bool japanese = false) => japanese ? $"無敵 {seconds:0.#}秒" : $"Invulnerable {seconds:0.#}s";
 
         // ずっと効くアイテムを初めて拾ったとき / 重ねて拾ったとき
-        public static string PassiveText(float level) => $"Passive (Lv {level:0.##})";
+        public static string PassiveText(float level, bool japanese = false) => japanese ? $"パッシブ（Lv {level:0.##}）" : $"Passive (Lv {level:0.##})";
 
-        public static string PassiveLevelUpText(float added, float level) => $"Level +{added:0.##} (Lv {level:0.##})";
+        public static string PassiveLevelUpText(float added, float level, bool japanese = false) => japanese ? $"強化 +{added:0.##}（Lv {level:0.##}）" : $"Level +{added:0.##} (Lv {level:0.##})";
     }
 }

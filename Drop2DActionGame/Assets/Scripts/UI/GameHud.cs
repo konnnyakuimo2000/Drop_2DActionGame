@@ -6,7 +6,7 @@ using UnityEngine.UI;
 
 namespace Drop
 {
-    // サバイバルのゲーム画面の UI(ゴシック調、文は英語)。HP と経験値、残りの時間、倒した数、主の方向・HP・登場の見出し、
+    // サバイバルのゲーム画面の UI(ゴシック調)。HP と経験値、残りの時間、倒した数、主の方向・HP・登場の見出し、
     // 注意の見出し、画面のふちの暗がり、ポーズ(Esc)、結果の画面をまとめて作る
     // ミニマップ・拾ったアイテムの表示・ダメージの数字・レベルアップの選択画面も、なければ付ける
     public class GameHud : MonoBehaviour
@@ -36,10 +36,10 @@ namespace Drop
         private RectTransform expFill;
         private Text levelText;
         private Text timerText;
-        private Text killsText;
+        private LocalizedLabel killsText;
         private ItemPickupToast pickupToast;
-        private Text leftArrow;
-        private Text rightArrow;
+        private LocalizedLabel leftArrow;
+        private LocalizedLabel rightArrow;
         private Image leftArrowIcon;
         private Image rightArrowIcon;
         private CanvasGroup banner;
@@ -144,7 +144,8 @@ namespace Drop
             timerText.text = $"{(int)remaining / 60}:{(int)remaining % 60:00}";
             bool low = remaining <= lowTimeSeconds && director.State == SurvivalState.Playing;
             timerText.color = low ? Color.Lerp(UiKit.DangerColor, Color.white, Mathf.PingPong(Time.unscaledTime * 2f, 1f) * 0.5f) : UiKit.TextColor;
-            killsText.text = $"Slain {director.Kills}     Archmages {director.BossesDefeated}/{director.BossCount}";
+            killsText.SetWords($"Slain {director.Kills}     Archmages {director.BossesDefeated}/{director.BossCount}",
+                $"討伐 {director.Kills}　大魔導士 {director.BossesDefeated}/{director.BossCount}");
             if (!warnedMinute && low)
             {
                 warnedMinute = true;
@@ -388,7 +389,7 @@ namespace Drop
         }
 
         // 画面の外にいる主の方向と距離。倒した主は「Slain」
-        private void UpdateArrow(Text label, Image icon, BossLair lair, bool left)
+        private void UpdateArrow(LocalizedLabel label, Image icon, BossLair lair, bool left)
         {
             if (lair == null) return;
             if (lair.Defeated)
@@ -409,7 +410,9 @@ namespace Drop
             if (onScreen) return;
             int meters = Mathf.RoundToInt(Mathf.Abs(position.x - player.transform.position.x));
             string shortName = lair.DisplayName.Split(' ')[0];
-            label.text = left ? $"{shortName}   {meters}m" : $"{meters}m   {shortName}";
+            var japanese = GameText.Japanese(shortName);
+            label.SetWords(left ? $"{shortName}   {meters}m" : $"{meters}m   {shortName}",
+                left ? $"{japanese}　{meters}m" : $"{meters}m　{japanese}");
             label.color = lair.InBattle ? UiKit.DangerColor : UiKit.TextColor;
             float pulse = 1f + Mathf.Sin(Time.unscaledTime * 4f) * 0.08f;
             icon.rectTransform.localScale = new Vector3(left ? -pulse : pulse, pulse, 1f);
@@ -425,15 +428,15 @@ namespace Drop
             banner = root.gameObject.AddComponent<CanvasGroup>();
             banner.alpha = 0f;
             var band = UiKit.Picture(root, "Band", Lighting.WhitePixel, new Color(0.02f, 0f, 0.03f, 0.7f), false);
-            UiKit.Place(band.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1500f, 156f), new Vector2(0.5f, 0.5f));
+            UiKit.Place(band.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1500f, 188f), new Vector2(0.5f, 0.5f));
             var top = UiKit.Ornament(root, "RuleTop", 1400f);
-            UiKit.Place(top, new Vector2(0.5f, 0.5f), new Vector2(0f, 78f), top.sizeDelta, new Vector2(0.5f, 0.5f));
+            UiKit.Place(top, new Vector2(0.5f, 0.5f), new Vector2(0f, 94f), top.sizeDelta, new Vector2(0.5f, 0.5f));
             var bottom = UiKit.Ornament(root, "RuleBottom", 1400f);
-            UiKit.Place(bottom, new Vector2(0.5f, 0.5f), new Vector2(0f, -78f), bottom.sizeDelta, new Vector2(0.5f, 0.5f));
+            UiKit.Place(bottom, new Vector2(0.5f, 0.5f), new Vector2(0f, -94f), bottom.sizeDelta, new Vector2(0.5f, 0.5f));
             bannerTitle = UiKit.Heading(root, "", UiKit.TitleSize, UiKit.Accent, TextAnchor.MiddleCenter);
-            UiKit.Place(bannerTitle.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, 20f), new Vector2(1500f, 96f), new Vector2(0.5f, 0.5f));
+            UiKit.Place(bannerTitle.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, 29f), new Vector2(1500f, 96f), new Vector2(0.5f, 0.5f));
             bannerSub = UiKit.Label(root, "", UiKit.Body, UiKit.TextColor, TextAnchor.MiddleCenter);
-            UiKit.Place(bannerSub.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, -42f), new Vector2(1500f, 48f), new Vector2(0.5f, 0.5f));
+            UiKit.Place(bannerSub.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, -52f), new Vector2(1500f, 48f), new Vector2(0.5f, 0.5f));
         }
 
         private void ShowBanner(string title, string sub, Color color)
@@ -514,7 +517,9 @@ namespace Drop
             var retry = UiKit.Button(column, "Restart", new Vector2(440f, 84f), () => Leave(null));
             var title = UiKit.Button(column, "Return to Title", new Vector2(440f, 84f), () => Leave(titleScene));
             UiKit.LinkVertical(resume, settings, how, retry, title);
-            var seed = UiKit.Label(frame, $"Seed {(director.Stage != null ? director.Stage.Seed : 0)}", UiKit.Small, UiKit.SubText, TextAnchor.LowerCenter);
+            int stageSeed = director.Stage != null ? director.Stage.Seed : 0;
+            var seed = UiKit.Label(frame, "", UiKit.Small, UiKit.SubText, TextAnchor.LowerCenter);
+            seed.SetWords($"Seed {stageSeed}", $"シード {stageSeed}");
             UiKit.Place(seed.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, 26f), new Vector2(400f, 40f), new Vector2(0.5f, 0f));
             pauseFirst = resume;
             UiKit.Select(resume);
