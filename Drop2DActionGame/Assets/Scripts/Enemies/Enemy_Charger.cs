@@ -58,6 +58,13 @@ namespace Drop
             if (chase != null) chase.Paused = s != State.Walk; // 溜め・突進・息切れのあいだは経路を追わない
             timer = time;
             sr.color = color;
+            // 能力が見て分かるように: 溜めは「!」と縮む赤い輪、突進は残像、息切れは星
+            if (s == State.Windup)
+            {
+                Enemy_Fx.Exclaim(transform, new Color(1f, 0.2f, 0.15f), time);
+                Enemy_Fx.Attach(transform, Vector3.zero, Enemy_Fx.Shape.Ring, new Color(1f, 0.25f, 0.2f, 0.9f), 3f, time, -0.6f, false);
+            }
+            else if (s == State.Tired) Enemy_Fx.Stars(transform, time);
         }
 
         private void FixedUpdate()
@@ -87,6 +94,7 @@ namespace Drop
                     break;
                 case State.Charge:
                     rb.linearVelocity = new Vector2(dir * chargeSpeed, vy);
+                    if (Time.frameCount % 2 == 0) Enemy_Fx.AfterImage(sr, new Color(1f, 0.55f, 0.25f, 0.55f));
                     // 壁に当たった: 進めていない時間が 0.25 秒続いた(跳び越えられる低い段差は補助が越えるので、その間に進む)
                     float moved = Mathf.Abs(transform.position.x - lastX);
                     lastX = transform.position.x;

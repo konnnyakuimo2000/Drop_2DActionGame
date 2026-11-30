@@ -21,6 +21,7 @@ namespace Drop
         private Color baseColor;
         private readonly RaycastHit2D[] hits = new RaycastHit2D[1];
         private float timer, fallTimer;
+        private bool gathering;
         private bool vanished, falling;
         private Vector2 target;
 
@@ -59,6 +60,7 @@ namespace Drop
                 sr.color = baseColor;
                 transform.position = new Vector3(target.x, target.y + dropHeight, 0f);
                 rb.linearVelocity = new Vector2(0f, -8f);
+                Enemy_Fx.Pop(transform.position, Enemy_Fx.Shape.Ring, new Color(0.85f, 0.3f, 1f, 0.9f), 1.2f, 0.35f, 2f);
                 return;
             }
 
@@ -69,9 +71,10 @@ namespace Drop
                 {
                     falling = false;
                     timer = visibleTime;
+                    Enemy_Fx.Pop(new Vector2(transform.position.x, col.bounds.min.y), Enemy_Fx.Shape.Ring, new Color(1f, 0.4f, 0.85f, 0.9f), 1.5f, 0.4f, 3f);
                     foreach (float s in new[] { -1f, 1f })
                         Enemy_Hazard.Spawn(transform.position + Vector3.right * s * 0.8f, new Vector2(0.6f, 0.6f), new Color(1f, 0.3f, 0.8f),
-                            stats.Attack, new Vector2(s * 8f, 0f), 1.0f);
+                            stats.Attack, new Vector2(s * 8f, 0f), 1.0f, 0f, false, Enemy_Fx.Shape.Diamond);
                 }
                 return;
             }
@@ -80,9 +83,17 @@ namespace Drop
             timer -= Time.fixedDeltaTime;
             float dx = player.transform.position.x - transform.position.x;
             rb.linearVelocity = new Vector2(Mathf.Sign(dx) * stats.MoveSpeed, rb.linearVelocity.y);
+            // 消える少し前に、まわりに集まる輪を出す
+            if (timer < 0.5f && !gathering)
+            {
+                gathering = true;
+                Enemy_Fx.Attach(transform, Vector3.zero, Enemy_Fx.Shape.Ring, new Color(0.85f, 0.3f, 1f, 0.9f), 2.6f, 0.5f, -0.7f, false);
+            }
             if (timer > 0f) return;
+            gathering = false;
 
             vanished = true;
+            Enemy_Fx.Pop(transform.position, Enemy_Fx.Shape.Ring, new Color(0.85f, 0.3f, 1f, 0.9f), 1.2f, 0.35f, 2.5f);
             timer = vanishTime;
             rb.simulated = false;
             sr.color = new Color(baseColor.r, baseColor.g, baseColor.b, 0.1f);
@@ -90,7 +101,8 @@ namespace Drop
             Vector2 p = (Vector2)player.transform.position + prb.linearVelocity * vanishTime * 0.6f;
             float gy = Enemy_Hazard.FindGround(p + Vector2.up * 2f, out float y) ? y + col.bounds.extents.y : p.y;
             target = new Vector2(p.x, gy);
-            // 着地点の予告(薄い柱)
+            // 着地点の予告: 縮む輪と、薄い柱
+            Enemy_Fx.Pop(new Vector2(target.x, gy - col.bounds.extents.y + 0.1f), Enemy_Fx.Shape.Ring, new Color(1f, 0.3f, 0.85f, 0.95f), 2.6f, vanishTime, -0.7f);
             Enemy_Hazard.Spawn(new Vector2(target.x, gy + dropHeight / 2f), new Vector2(1f, dropHeight), new Color(1f, 0.3f, 0.8f),
                 stats.Attack, Vector2.zero, 0.2f, vanishTime);
         }
