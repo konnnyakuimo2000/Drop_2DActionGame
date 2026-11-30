@@ -75,6 +75,11 @@ namespace Drop
         [SerializeField] private Vector2Int ledgeRise = new Vector2Int(7, 10);
         // ボスの巣の入口から、この幅(マス)手前までを、壊せない岩にする。巣のまわりを、壊れない壁で囲う
         [SerializeField, Min(0)] private int bossWallMargin = 4;
+        [Header("裏ボス")]
+        // 地下深くに、壊れない壁で囲んだ部屋を作り、プレイヤーを写した裏ボスを置く(上から掘り進めると入れる)
+        [SerializeField] private bool secretBoss = true;
+        [SerializeField, Min(16)] private int secretWidth = 30;
+        [SerializeField, Min(8)] private int secretHeight = 13;
         [SerializeField, Range(0f, 1f)] private float pocketAmount = 0.05f;
         [SerializeField, Range(0f, 1f)] private float stalactiteChance = 0.05f;
         [Header("見た目")]
@@ -154,7 +159,20 @@ namespace Drop
         public bool IsDestructible(int x, int y) => solid != null && x > xMin && x < xMin + width - 1 && y > worldBottom && y < worldTop;
 
         // 蹴りなどで壊せるか。ボスの巣(と、その入口の手前 bossWallMargin マス)は、床・天井・壁のすべてが壊れない
-        public bool IsBreakable(int x, int y) => IsDestructible(x, y) && Offset(x) < TerrainEnd - bossWallMargin;
+        public bool IsBreakable(int x, int y) => IsDestructible(x, y) && Offset(x) < TerrainEnd - bossWallMargin && !InSecretWall(x, y);
+
+        // 裏ボスの部屋(の中)。生成のあとに決まる
+        public RectInt SecretRoom { get; private set; }
+        private bool hasSecret;
+        private GameObject secretHost;
+
+        // 部屋のまわりの壁・床(部屋の幅から 3 マス外まで、部屋の一番上の行まで)。天井から上は壊せる(ここから掘り進めて入る)
+        private bool InSecretWall(int x, int y)
+        {
+            if (!hasSecret) return false;
+            var r = SecretRoom;
+            return x >= r.xMin - 3 && x <= r.xMax + 2 && y >= r.yMin - 3 && y <= r.yMax - 1;
+        }
 
         // center のまわり radius(マス)の岩を壊す。壊したマスの数を返す
         // 当たり判定はすぐ消え、見た目(CavePixelRenderer)とミニマップは少しあとに描き直される
@@ -234,9 +252,11 @@ namespace Drop
             CarvePockets();
             AddStalactites();
             OpenTightSpots();
+            CarveSecretRoom();
             WriteTiles();
             BuildDecor();
             if (Application.isPlaying) PlaceItems();
+            if (Application.isPlaying) SetupSecretBoss();
         }
 
         // ---------- 通り道 ----------
@@ -286,7 +306,7 @@ namespace Drop
                     float mid = (floorMin + floorMax) * 0.5f;
                     int towardMid = f < mid ? 1 : -1;
                     int sign = rng.NextDouble() < 0.7 ? towardMid : -towardMid;
-                    int kind = rng.Next(6);
+                    int kind = rng.Next(8);
                     switch (kind)
                     {
                         case 0: Flat(rng.Next(10, 26)); break;
@@ -322,6 +342,15 @@ namespace Drop
                                 Put(f + sign * 2);
                                 Flat(rng.Next(5, 10));
                             }
+                            break;
+                        }
+                        case 6:
+                        case 7:
+                        {
+                            // 崖: 平らな所のあと、一気に 4〜6 マス上がる(ジャンプでは届かない。ジャンプ台で上がる)。下りのときは、飛び降りる
+                            Flat(rng.Next(5, 10));
+                            Put(f + sign * rng.Next(4, 7));
+                            Flat(rng.Next(8, 16));
                             break;
                         }
                         default: Flat(rng.Next(8, 20)); Ramp(sign, rng.Next(2, 5), rng.Next(3, 5)); break;
@@ -522,6 +551,28 @@ namespace Drop
                 }
         }
 
+        // 裏ボスの部屋: 中央(祠)の真下、世界の底に近い所に、広い空間をあける
+        private void CarveSecretRoom()
+        {
+            hasSecret = secretBoss;
+            if (!hasSecret) return;
+            int x0 = -secretWidth / 2, y0 = worldBottom + 5;
+            SecretRoom = new RectInt(x0, y0, secretWidth, secretHeight);
+            for (int y = y0; y < y0 + secretHeight; y++)
+                for (int x = x0; x < x0 + secretWidth; x++)
+                    if (InBounds(x, y)) solid[Idx(x, y)] = false;
+        }
+
+        // 遊んでいるときだけ、裏ボスの出現を受け持つ部品を置く
+        private void SetupSecretBoss()
+        {
+            if (secretHost != null) Destroy(secretHost);
+            secretHost = null;
+            if (!hasSecret) return;
+            secretHost = new GameObject("SecretBoss");
+            secretHost.AddComponent<Enemy_SecretBoss>().Setup(SecretRoom);
+        }
+
         // 通れない隙間をなくす(プレイヤーは幅 0.8・高さ 1.4 なので、高さ 2 マスあれば通れる)
         //  ・横に続く高さ 1 マスだけの隙間は、上の岩を 1 マス掘って高さ 2 にする
         //  ・斜めにしかつながらない隙間(2x2 の対角だけが空いている)は、上側の岩を 1 マス掘って、まっすぐ通れるようにする
@@ -649,6 +700,8 @@ namespace Drop
                 SafeHalfWidth = safeHalfWidth,
                 TerrainEnd = TerrainEnd,
                 BedrockFrom = TerrainEnd - bossWallMargin,
+                HasSecret = hasSecret,
+                Secret = SecretRoom,
                 Seed = Seed,
                 Palettes = palettes,
                 Keys = patternKeys,

@@ -180,7 +180,7 @@ MonoBehaviour:
   boosts:
   - stat: 3
     kind: 1
-    value: 1.1
+    value: 1.06
     duration: 0
   heal: 0
   invincibleSeconds: 0

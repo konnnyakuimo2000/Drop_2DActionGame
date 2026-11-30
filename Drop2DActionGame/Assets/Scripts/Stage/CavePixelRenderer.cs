@@ -23,6 +23,9 @@ namespace Drop
             public int SafeHalfWidth, TerrainEnd, Seed;
             // この値(中央からのマス数)以上の外側は、壊れない岩盤(見た目を変える)。外枠も岩盤
             public int BedrockFrom;
+            // 裏ボスの部屋(中の空間)。そのまわりの壁・床は、壊れない岩盤の見た目
+            public bool HasSecret;
+            public RectInt Secret;
             public BiomePalette[] Palettes;
             // 模様の乱数の鍵(CaveRandom.Keys(Seed))
             public uint[] Keys;
@@ -30,7 +33,7 @@ namespace Drop
             public Snapshot WithSolid(bool[] solid) => new Snapshot
             {
                 XMin = XMin, YMin = YMin, Width = Width, Height = Height, Solid = solid,
-                SafeHalfWidth = SafeHalfWidth, TerrainEnd = TerrainEnd, BedrockFrom = BedrockFrom, Seed = Seed, Palettes = Palettes, Keys = Keys,
+                SafeHalfWidth = SafeHalfWidth, TerrainEnd = TerrainEnd, BedrockFrom = BedrockFrom, HasSecret = HasSecret, Secret = Secret, Seed = Seed, Palettes = Palettes, Keys = Keys,
             };
         }
 
@@ -559,6 +562,7 @@ namespace Drop
             if (s.BedrockFrom <= 0) return false;
             int cx = CaveRandom.Floor(wx), cy = CaveRandom.Floor(wy);
             if (cx <= s.XMin || cx >= s.XMin + s.Width - 1 || cy <= s.YMin || cy >= s.YMin + s.Height - 1) return true;
+            if (s.HasSecret && cx >= s.Secret.xMin - 3 && cx <= s.Secret.xMax + 2 && cy >= s.Secret.yMin - 3 && cy <= s.Secret.yMax - 1) return true;
             int offset = cx >= 0 ? cx : -cx - 1;
             return offset >= s.BedrockFrom;
         }

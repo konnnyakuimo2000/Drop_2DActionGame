@@ -85,8 +85,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::JumpUp
   stat: 4
   kind: 1
-  value: 1.4
-  duration: 6
+  value: 1.25
+  duration: 5
 --- !u!114 &1094776248400223672
 MonoBehaviour:
   m_ObjectHideFlags: 0
