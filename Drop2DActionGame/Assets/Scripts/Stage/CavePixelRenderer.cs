@@ -21,6 +21,8 @@ namespace Drop
             public int XMin, YMin, Width, Height;
             public bool[] Solid;
             public int SafeHalfWidth, TerrainEnd, Seed;
+            // この値(中央からのマス数)以上の外側は、壊れない岩盤(見た目を変える)。外枠も岩盤
+            public int BedrockFrom;
             public BiomePalette[] Palettes;
             // 模様の乱数の鍵(CaveRandom.Keys(Seed))
             public uint[] Keys;
@@ -28,7 +30,7 @@ namespace Drop
             public Snapshot WithSolid(bool[] solid) => new Snapshot
             {
                 XMin = XMin, YMin = YMin, Width = Width, Height = Height, Solid = solid,
-                SafeHalfWidth = SafeHalfWidth, TerrainEnd = TerrainEnd, Seed = Seed, Palettes = Palettes, Keys = Keys,
+                SafeHalfWidth = SafeHalfWidth, TerrainEnd = TerrainEnd, BedrockFrom = BedrockFrom, Seed = Seed, Palettes = Palettes, Keys = Keys,
             };
         }
 
@@ -523,6 +525,11 @@ namespace Drop
                         // 岩は不透明なので、奥の壁は描かない
                         bool leftAir = !solid[pi - 1], rightAir = !solid[pi + 1];
                         front[oi] = RockColor(s.Keys, pal, biome, wx, wy, gx, gy, airAbove[pi], airBelow[pi], crustDepth[x], leftAir || rightAir, out var g);
+                        // 壊れない岩盤は、石積みの見た目にして、壊せる岩と区別する
+                        if (IsBedrock(s, wx, wy))
+                        {
+                            front[oi] = Bedrock(gx, gy, airAbove[pi], airBelow[pi], leftAir || rightAir, out g);
+                        }
                         if (g.a > 0)
                         {
                             glow[oi] = g;
@@ -544,6 +551,55 @@ namespace Drop
                 }
             }
             return new Pixels { Back = back, Front = front, Glow = glow, HasGlow = hasGlow };
+        }
+
+        // 壊れない岩盤か(ボスの巣と入口の手前、外枠)
+        private static bool IsBedrock(Snapshot s, float wx, float wy)
+        {
+            if (s.BedrockFrom <= 0) return false;
+            int cx = CaveRandom.Floor(wx), cy = CaveRandom.Floor(wy);
+            if (cx <= s.XMin || cx >= s.XMin + s.Width - 1 || cy <= s.YMin || cy >= s.YMin + s.Height - 1) return true;
+            int offset = cx >= 0 ? cx : -cx - 1;
+            return offset >= s.BedrockFrom;
+        }
+
+        // 壊れない岩盤の絵: 青黒い石を、段をずらして積んだ見た目。目地は暗く、上と左の縁は明るい(面取り)。ところどころに青白い刻印が光る
+        // 空気に接する縁(airAbove / airBelow / 横)は、磨かれたように明るくする
+        private static Color32 Bedrock(int gx, int gy, int airAbove, int airBelow, bool sideEdge, out Color32 glow)
+        {
+            glow = default;
+            const int brickW = 24, brickH = 12;
+            int row = gy >= 0 ? gy / brickH : (gy - brickH + 1) / brickH;
+            int shift = (row & 1) * (brickW / 2);
+            int lx = gx + shift, ly = gy - row * brickH;
+            int col = lx >= 0 ? lx / brickW : (lx - brickW + 1) / brickW;
+            int cx = lx - col * brickW;
+
+            uint h = (uint)(col * 73856093) ^ (uint)(row * 19349663);
+            h ^= h >> 13; h *= 0x5bd1e995u; h ^= h >> 15;
+            float tone = ((h & 255) / 255f - 0.5f) * 0.07f;
+
+            float r = 0.15f + tone, g = 0.17f + tone, b = 0.26f + tone * 1.2f;
+            bool mortar = cx == 0 || ly == 0;
+            if (mortar) { r *= 0.45f; g *= 0.45f; b *= 0.55f; }
+            else if (ly == brickH - 1) { r += 0.12f; g += 0.13f; b += 0.17f; }          // 上の縁は明るく
+            else if (cx == 1) { r += 0.06f; g += 0.06f; b += 0.09f; }                    // 左の縁は少し明るく
+            else if (ly == 1) { r *= 0.8f; g *= 0.8f; b *= 0.85f; }                      // 下の縁は少し暗く
+
+            // 空気に接する縁を、冷たく明るく
+            if (airAbove > 0 && airAbove < 4) { float k = (4 - airAbove) / 4f * 0.25f; r += k * 0.5f; g += k * 0.7f; b += k; }
+            else if (airBelow > 0 && airBelow < 3) { r *= 0.75f; g *= 0.75f; b *= 0.85f; }
+            if (sideEdge) { r += 0.05f; g += 0.07f; b += 0.1f; }
+
+            // 刻印: 煉瓦の真ん中に、ときどき光る点(十字形)
+            bool rune = !mortar && (h >> 20 & 15) == 0;
+            int dx = cx - brickW / 2, dy = ly - brickH / 2;
+            if (rune && (dx == 0 && dy >= -2 && dy <= 2 || dy == 0 && dx >= -2 && dx <= 2))
+            {
+                r = 0.55f; g = 0.7f; b = 1f;
+                glow = new Color32(110, 150, 255, 150);
+            }
+            return new Color32((byte)(Math.Min(r, 1f) * 255f), (byte)(Math.Min(g, 1f) * 255f), (byte)(Math.Min(b, 1f) * 255f), 255);
         }
 
         // マスの中心どうしをなめらかにつなぎ、ノイズで縁を崩して、岩かどうかを決める

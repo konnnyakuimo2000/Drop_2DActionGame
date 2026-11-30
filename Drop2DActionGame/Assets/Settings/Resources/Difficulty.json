@@ -4,12 +4,13 @@
   "startDelaySeconds": 6,
   "maxAlive": 60,
   "scaling": {
+    "sizeScale": 1.25,
     "hpMultiplier": 1.0,
     "hpPerMinute": 0.4,
     "hpPerMinuteSq": 0.03,
     "attackMultiplier": 1.0,
-    "attackPerMinute": 0.2,
-    "attackPerMinuteSq": 0.01,
+    "attackPerMinute": 0.5,
+    "attackPerMinuteSq": 0.04,
     "defensePerMinute": 0.1,
     "defensePerMinuteSq": 0.0,
     "speedPerMinute": 0.03,
@@ -17,67 +18,67 @@
     "expPerMinute": 0.15
   },
   "enemies": [
-    { "id": "Patroller", "hp": 0.45, "attack": 1.0, "speed": 1.0, "exp": 1.0, "maxAlive": 0 },
-    { "id": "Splitter", "hp": 1.4, "attack": 1.3, "speed": 1.0, "exp": 1.0, "maxAlive": 0 },
-    { "id": "Charger", "hp": 1.6, "attack": 1.5, "speed": 1.0, "exp": 1.5, "maxAlive": 0 },
-    { "id": "Shooter", "hp": 0.6, "attack": 0.6, "speed": 1.0, "exp": 1.5, "maxAlive": 6 },
-    { "id": "Spiker", "hp": 0.6, "attack": 0.6, "speed": 1.0, "exp": 1.5, "maxAlive": 6 },
-    { "id": "Taunter", "hp": 1.0, "attack": 1.0, "speed": 1.0, "exp": 1.5, "maxAlive": 0 },
-    { "id": "Guard", "hp": 1.8, "attack": 1.4, "speed": 1.0, "exp": 2.0, "maxAlive": 0 },
-    { "id": "Teleporter", "hp": 1.3, "attack": 1.3, "speed": 1.0, "exp": 2.0, "maxAlive": 4 },
-    { "id": "QLearner", "hp": 1.2, "attack": 1.2, "speed": 1.0, "exp": 2.5, "maxAlive": 4 },
-    { "id": "Online", "hp": 1.4, "attack": 1.3, "speed": 1.0, "exp": 3.0, "maxAlive": 2 },
-    { "id": "Cheater", "hp": 1.5, "attack": 1.4, "speed": 1.0, "exp": 3.0, "maxAlive": 2 },
-    { "id": "MLAgent", "hp": 1.2, "attack": 1.2, "speed": 1.0, "exp": 3.0, "maxAlive": 3 }
+    { "id": "Patroller", "hp": 0.45, "attack": 1.0, "speed": 1.0, "size": 1.35, "exp": 1.0, "maxAlive": 0 },
+    { "id": "Splitter", "hp": 1.4, "attack": 1.3, "speed": 1.0, "size": 0.75, "exp": 1.0, "maxAlive": 3 },
+    { "id": "Charger", "hp": 1.6, "attack": 1.5, "speed": 1.0, "size": 1.3, "exp": 1.5, "maxAlive": 0 },
+    { "id": "Shooter", "hp": 0.6, "attack": 0.8, "speed": 1.0, "size": 1.35, "exp": 1.5, "maxAlive": 6 },
+    { "id": "Spiker", "hp": 0.6, "attack": 0.8, "speed": 1.0, "size": 1.35, "exp": 1.5, "maxAlive": 6 },
+    { "id": "Taunter", "hp": 1.0, "attack": 1.0, "speed": 1.0, "size": 1.25, "exp": 1.5, "maxAlive": 0 },
+    { "id": "Guard", "hp": 1.8, "attack": 1.4, "speed": 1.0, "size": 1.35, "exp": 2.0, "maxAlive": 0 },
+    { "id": "Teleporter", "hp": 1.3, "attack": 1.3, "speed": 1.0, "size": 1.3, "exp": 2.0, "maxAlive": 4 },
+    { "id": "QLearner", "hp": 1.2, "attack": 1.2, "speed": 1.0, "size": 1.1, "exp": 2.5, "maxAlive": 4 },
+    { "id": "Online", "hp": 1.4, "attack": 1.3, "speed": 1.0, "size": 1.1, "exp": 3.0, "maxAlive": 2 },
+    { "id": "Cheater", "hp": 1.5, "attack": 1.4, "speed": 1.0, "size": 1.1, "exp": 3.0, "maxAlive": 2 },
+    { "id": "MLAgent", "hp": 1.2, "attack": 1.2, "speed": 1.0, "size": 1.1, "exp": 3.0, "maxAlive": 3 }
   ],
   "phases": [
     {
-      "fromMinute": 0.0, "interval": 5.0, "minCount": 1, "maxCount": 1,
+      "fromMinute": 0.0, "interval": 4.0, "minCount": 1, "maxCount": 1,
       "spawn": [ { "id": "Patroller", "weight": 1 } ]
     },
     {
-      "fromMinute": 0.75, "interval": 4.5, "minCount": 1, "maxCount": 1,
-      "spawn": [ { "id": "Patroller", "weight": 3 }, { "id": "Splitter", "weight": 1 } ]
+      "fromMinute": 0.75, "interval": 3.6, "minCount": 1, "maxCount": 1,
+      "spawn": [ { "id": "Patroller", "weight": 3 }, { "id": "Splitter", "weight": 0.45 } ]
     },
     {
-      "fromMinute": 1.5, "interval": 4.0, "minCount": 1, "maxCount": 2,
-      "spawn": [ { "id": "Patroller", "weight": 2 }, { "id": "Splitter", "weight": 1.5 }, { "id": "Charger", "weight": 1 } ]
+      "fromMinute": 1.5, "interval": 3.3, "minCount": 1, "maxCount": 2,
+      "spawn": [ { "id": "Patroller", "weight": 2 }, { "id": "Splitter", "weight": 0.68 }, { "id": "Charger", "weight": 1 } ]
     },
     {
-      "fromMinute": 2.25, "interval": 3.8, "minCount": 1, "maxCount": 2,
-      "spawn": [ { "id": "Patroller", "weight": 1.5 }, { "id": "Splitter", "weight": 1.2 }, { "id": "Charger", "weight": 1 }, { "id": "Shooter", "weight": 0.8 } ]
+      "fromMinute": 2.25, "interval": 3.1, "minCount": 1, "maxCount": 2,
+      "spawn": [ { "id": "Patroller", "weight": 1.5 }, { "id": "Splitter", "weight": 0.54 }, { "id": "Charger", "weight": 1 }, { "id": "Shooter", "weight": 0.8 } ]
     },
     {
-      "fromMinute": 3.0, "interval": 3.5, "minCount": 1, "maxCount": 2,
-      "spawn": [ { "id": "Patroller", "weight": 1.2 }, { "id": "Splitter", "weight": 1 }, { "id": "Charger", "weight": 1 }, { "id": "Shooter", "weight": 1 }, { "id": "Spiker", "weight": 0.8 } ]
+      "fromMinute": 3.0, "interval": 3.0, "minCount": 1, "maxCount": 2,
+      "spawn": [ { "id": "Patroller", "weight": 1.2 }, { "id": "Splitter", "weight": 0.45 }, { "id": "Charger", "weight": 1 }, { "id": "Shooter", "weight": 1 }, { "id": "Spiker", "weight": 0.8 } ]
     },
     {
-      "fromMinute": 3.75, "interval": 3.2, "minCount": 2, "maxCount": 2,
-      "spawn": [ { "id": "Patroller", "weight": 1 }, { "id": "Splitter", "weight": 1 }, { "id": "Charger", "weight": 1 }, { "id": "Shooter", "weight": 1 }, { "id": "Spiker", "weight": 1 }, { "id": "Taunter", "weight": 0.8 }, { "id": "Guard", "weight": 0.6 } ]
+      "fromMinute": 3.75, "interval": 2.9, "minCount": 2, "maxCount": 2,
+      "spawn": [ { "id": "Patroller", "weight": 1 }, { "id": "Splitter", "weight": 0.45 }, { "id": "Charger", "weight": 1 }, { "id": "Shooter", "weight": 1 }, { "id": "Spiker", "weight": 1 }, { "id": "Taunter", "weight": 0.8 }, { "id": "Guard", "weight": 0.6 } ]
     },
     {
-      "fromMinute": 4.5, "interval": 3.0, "minCount": 2, "maxCount": 2,
-      "spawn": [ { "id": "Patroller", "weight": 0.8 }, { "id": "Splitter", "weight": 1 }, { "id": "Charger", "weight": 1 }, { "id": "Shooter", "weight": 1 }, { "id": "Spiker", "weight": 1 }, { "id": "Taunter", "weight": 1 }, { "id": "Guard", "weight": 0.8 }, { "id": "Teleporter", "weight": 0.7 } ]
+      "fromMinute": 4.5, "interval": 2.8, "minCount": 2, "maxCount": 2,
+      "spawn": [ { "id": "Patroller", "weight": 0.8 }, { "id": "Splitter", "weight": 0.45 }, { "id": "Charger", "weight": 1 }, { "id": "Shooter", "weight": 1 }, { "id": "Spiker", "weight": 1 }, { "id": "Taunter", "weight": 1 }, { "id": "Guard", "weight": 0.8 }, { "id": "Teleporter", "weight": 0.7 } ]
     },
     {
-      "fromMinute": 5.0, "interval": 2.8, "minCount": 2, "maxCount": 3,
-      "spawn": [ { "id": "Patroller", "weight": 0.7 }, { "id": "Splitter", "weight": 1 }, { "id": "Charger", "weight": 1 }, { "id": "Shooter", "weight": 1 }, { "id": "Spiker", "weight": 1 }, { "id": "Taunter", "weight": 1 }, { "id": "Guard", "weight": 1 }, { "id": "Teleporter", "weight": 0.9 }, { "id": "QLearner", "weight": 0.5 }, { "id": "Online", "weight": 0.3 } ]
+      "fromMinute": 5.0, "interval": 2.7, "minCount": 2, "maxCount": 3,
+      "spawn": [ { "id": "Patroller", "weight": 0.7 }, { "id": "Splitter", "weight": 0.45 }, { "id": "Charger", "weight": 1 }, { "id": "Shooter", "weight": 1 }, { "id": "Spiker", "weight": 1 }, { "id": "Taunter", "weight": 1 }, { "id": "Guard", "weight": 1 }, { "id": "Teleporter", "weight": 0.9 }, { "id": "QLearner", "weight": 0.5 }, { "id": "Online", "weight": 0.3 } ]
     },
     {
       "fromMinute": 7.0, "interval": 2.4, "minCount": 2, "maxCount": 3,
-      "spawn": [ { "id": "Patroller", "weight": 0.6 }, { "id": "Splitter", "weight": 1 }, { "id": "Charger", "weight": 1.2 }, { "id": "Shooter", "weight": 1 }, { "id": "Spiker", "weight": 1 }, { "id": "Taunter", "weight": 1 }, { "id": "Guard", "weight": 1.1 }, { "id": "Teleporter", "weight": 1 }, { "id": "QLearner", "weight": 0.8 }, { "id": "Online", "weight": 0.5 }, { "id": "Cheater", "weight": 0.3 } ]
+      "spawn": [ { "id": "Patroller", "weight": 0.6 }, { "id": "Splitter", "weight": 0.45 }, { "id": "Charger", "weight": 1.2 }, { "id": "Shooter", "weight": 1 }, { "id": "Spiker", "weight": 1 }, { "id": "Taunter", "weight": 1 }, { "id": "Guard", "weight": 1.1 }, { "id": "Teleporter", "weight": 1 }, { "id": "QLearner", "weight": 0.8 }, { "id": "Online", "weight": 0.5 }, { "id": "Cheater", "weight": 0.3 } ]
     },
     {
       "fromMinute": 8.5, "interval": 2.0, "minCount": 3, "maxCount": 3,
-      "spawn": [ { "id": "Patroller", "weight": 0.5 }, { "id": "Splitter", "weight": 1 }, { "id": "Charger", "weight": 1.2 }, { "id": "Shooter", "weight": 1 }, { "id": "Spiker", "weight": 1 }, { "id": "Taunter", "weight": 1 }, { "id": "Guard", "weight": 1.2 }, { "id": "Teleporter", "weight": 1.2 }, { "id": "QLearner", "weight": 0.9 }, { "id": "Online", "weight": 0.6 }, { "id": "Cheater", "weight": 0.45 } ]
+      "spawn": [ { "id": "Patroller", "weight": 0.5 }, { "id": "Splitter", "weight": 0.45 }, { "id": "Charger", "weight": 1.2 }, { "id": "Shooter", "weight": 1 }, { "id": "Spiker", "weight": 1 }, { "id": "Taunter", "weight": 1 }, { "id": "Guard", "weight": 1.2 }, { "id": "Teleporter", "weight": 1.2 }, { "id": "QLearner", "weight": 0.9 }, { "id": "Online", "weight": 0.6 }, { "id": "Cheater", "weight": 0.45 } ]
     }
   ],
   "boss": {
-    "hp": 120,
-    "attack": 2,
+    "hp": 150,
+    "attack": 6,
     "defense": 1,
-    "hpPerMinute": 0.2,
-    "attackPerMinute": 0.15,
+    "hpPerMinute": 0.3,
+    "attackPerMinute": 0.5,
     "exp": 50,
     "minDropRarity": 3
   },

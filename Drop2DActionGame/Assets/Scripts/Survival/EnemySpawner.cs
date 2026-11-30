@@ -163,6 +163,7 @@ namespace Drop
             enemy.tag = "Enemy";
             ApplySkin(enemy, type.skin, type.visualScale);
             var tuning = DifficultyConfig.Current.Enemy(type.id);
+            enemy.transform.localScale *= Mathf.Max(0.1f, DifficultyConfig.Current.scaling.sizeScale * (tuning != null ? tuning.size : 1f));
             if (!enemy.TryGetComponent(out ExperienceReward reward)) reward = enemy.AddComponent<ExperienceReward>();
             reward.BaseAmount = tuning != null ? tuning.exp : 1f;
             if (!enemy.TryGetComponent(out EnemyWobble _)) enemy.AddComponent<EnemyWobble>();

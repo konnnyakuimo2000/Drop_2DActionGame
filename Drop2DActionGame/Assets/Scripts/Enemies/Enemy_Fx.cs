@@ -93,13 +93,14 @@ namespace Drop
                                 float prof = Mathf.Pow(Mathf.Clamp01(1f - Mathf.Pow(Mathf.Abs(u - 0.5f) * 2f, 2.6f)), 0.5f) * bump;
                                 a = Mathf.Clamp01((prof - v) * n * 0.4f);
                                 float crack = Cracks(u * 6f, v * 3f);
-                                var crust = new Color(0.26f, 0.06f, 0.03f);
-                                var orange = new Color(0.95f, 0.28f, 0.05f);
-                                var yellow = new Color(1f, 0.85f, 0.4f);
-                                var lava = Color.Lerp(crust, orange, Mathf.Pow(crack, 0.6f));
-                                lava = Color.Lerp(lava, yellow, Mathf.Clamp01((crack - 0.7f) * 3f));
-                                // 上のふちは、熱で明るく
-                                lava = Color.Lerp(lava, orange, Mathf.Clamp01((v - (prof - 0.12f)) * 6f) * 0.8f);
+                                // 目立つように、全体を明るく鮮やかにする(殻も赤橙、ひびは黄色く光る)
+                                var crust = new Color(0.55f, 0.1f, 0.03f);
+                                var orange = new Color(1f, 0.38f, 0.04f);
+                                var yellow = new Color(1f, 0.92f, 0.45f);
+                                var lava = Color.Lerp(crust, orange, Mathf.Pow(crack, 0.35f));
+                                lava = Color.Lerp(lava, yellow, Mathf.Clamp01((crack - 0.45f) * 2.2f));
+                                // 上のふちは、黄白色に光る(地面に残った溶岩の輪郭がはっきり見える)
+                                lava = Color.Lerp(lava, yellow, Mathf.Clamp01((v - (prof - 0.1f)) * 9f));
                                 pixels[y * n + x] = new Color32((byte)(lava.r * 255f), (byte)(lava.g * 255f), (byte)(lava.b * 255f), (byte)(a * 255f));
                                 continue;
                             }
@@ -257,8 +258,8 @@ namespace Drop
         public static void Scorch(Vector2 groundPoint, float width, float duration, float delay = 0f)
         {
             var item = Make("Scorch", Shape.Lava, new Color(1f, 1f, 1f, 0.9f), 1f, duration, 0f, false, 3).Hide(delay);
-            item.Stretch(width, Mathf.Max(0.3f, width * 0.22f));
-            item.transform.position = new Vector2(groundPoint.x, groundPoint.y + Mathf.Max(0.3f, width * 0.22f) * 0.45f);
+            item.Stretch(width, Mathf.Max(0.45f, width * 0.3f));
+            item.transform.position = new Vector2(groundPoint.x, groundPoint.y + Mathf.Max(0.45f, width * 0.3f) * 0.45f);
         }
 
         // 魔法陣(地面に描いた輪を斜めから見たように、つぶれて回る)。delay 秒後に現れ、duration のあいだ出る
